@@ -33,7 +33,7 @@ import {
   timeAgo,
 } from "../components/ui";
 import { defaultOperatingHours } from "../lib/operatingHours";
-import { supabase } from "../lib/supabase";
+import { invokeFunction, supabase } from "../lib/supabase";
 import type { Playlist, Screen, ScreenRotation, ScreenSettings, ScreenStatus } from "../types";
 
 const defaultSettings: ScreenSettings = {
@@ -125,10 +125,18 @@ export function ScreensPage() {
     setBusy(true);
     setError(null);
     const data = formData(e);
-    const result = await supabase.rpc("claim_screen_activation", {
-      p_code: data.code.replace(/\D/g, ""),
-      p_name: data.name,
-    });
+    const args = { p_code: data.code.replace(/\D/g, ""), p_name: data.name };
+    let result = await supabase.rpc("claim_screen_activation", args);
+    if (result.error?.message.includes("SUBSCRIPTION_INACTIVE") && organization) {
+      try {
+        await invokeFunction("screens-billing", { action: "ensure-access", organizationId: organization.id });
+        result = await supabase.rpc("claim_screen_activation", args);
+      } catch {
+        setBusy(false);
+        setError("Não foi possível confirmar sua assinatura agora. Tente novamente em instantes.");
+        return;
+      }
+    }
     setBusy(false);
     if (result.error) setError(readPairError(result.error.message));
     else { closePair(); await load(); }
