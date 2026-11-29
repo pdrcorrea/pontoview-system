@@ -205,6 +205,72 @@ async function syncProviderAmount(subscription: any, usage: Usage) {
   return { amountCents, providerSynced: true };
 }
 
+
+const reconciliationCache = new Map<string, number>();
+const reconciliationInFlight = new Map<string, Promise<void>>();
+function ms(value: unknown) {
+  return typeof value === "string" ? Date.parse(value) : NaN;
+}
+async function reconcileOnDemand(organizationId: string) {
+  const row = await getSubscription(organizationId);
+  if (row.billing_exempt || row.cancel_at_period_end || !row.provider_subscription_id ||
+      row.provider_plan_id !== BILLING_MODEL_VERSION ||
+      ["canceled", "cancelled"].includes(row.status)) return;
+  const now = Date.now();
+  const end = ms(row.current_period_end);
+  if ((row.status === "active" && end > now && row.provider_status === "authorized") ||
+      (row.status === "trial" && ms(row.trial_ends_at) > now && row.provider_status !== "pending")) return;
+  if (reconciliationInFlight.has(organizationId)) return await reconciliationInFlight.get(organizationId);
+  if ((reconciliationCache.get(organizationId) || 0) > now) return;
+  if (reconciliationCache.size > 500) reconciliationCache.clear();
+  reconciliationCache.set(organizationId, now + 300000);
+  const task = (async () => {
+    const id = encodeURIComponent(row.provider_subscription_id);
+    const provider = await mp("/preapproval/" + id);
+    if (String(provider.id || "") !== row.provider_subscription_id) throw new Error("SUBSCRIPTION_ID_MISMATCH");
+    const search = await mp("/authorized_payments/search?preapproval_id=" + id);
+    let latest = -Infinity;
+    for (const invoice of Array.isArray(search.results) ? search.results : []) {
+      if (String(invoice.preapproval_id || "") !== row.provider_subscription_id ||
+          String(invoice.payment?.status || "").toLowerCase() !== "approved" ||
+          !invoice.payment?.id || !invoice.id || String(invoice.currency_id || "BRL") !== "BRL") continue;
+      const paidAt = invoice.debit_date || invoice.last_modified || invoice.date_created;
+      const paid = ms(paidAt);
+      const amount = Math.round(Number(invoice.transaction_amount) * 100);
+      if (!Number.isFinite(paid) || !Number.isSafeInteger(amount) || amount <= 0) continue;
+      const { error } = await admin.from("billing_payments").insert({
+        organization_id: organizationId, subscription_id: row.id,
+        provider_payment_id: String(invoice.payment.id), status: "approved",
+        amount_cents: amount, currency: "BRL", paid_at: paidAt,
+        provider_payload: { authorized_payment_id: String(invoice.id), origin: "on_demand_reconciliation", payment_status: "approved" },
+      });
+      if (error && error.code !== "23505") throw new Error("PAYMENT_WRITE_FAILED");
+      latest = Math.max(latest, paid);
+    }
+    const next = ms(provider.next_debit_date);
+    // An old payment alone must never renew access. Require a recent approved debit,
+    // an authorized contract, and a future provider-supplied renewal date.
+    const cycleStart = new Date(next);
+    if (!Number.isFinite(next) || next <= now || provider.status !== "authorized") return;
+    cycleStart.setUTCMonth(cycleStart.getUTCMonth() - 1);
+    if (latest < cycleStart.getTime() - 2 * 86400000 || latest > now + 60000 ||
+        (Number.isFinite(end) && next < end)) return;
+    const patch: Record<string, unknown> = {
+      status: "active", provider_status: "authorized", grace_period_ends_at: null,
+      current_period_end: new Date(next).toISOString(),
+    };
+    if (Number.isFinite(end) && next > end) patch.current_period_start = row.current_period_end;
+    let update = admin.from("screen_subscriptions").update(patch).eq("id", row.id)
+      .eq("provider_subscription_id", row.provider_subscription_id).eq("status", row.status)
+      .eq("cancel_at_period_end", false);
+    update = row.current_period_end ? update.eq("current_period_end", row.current_period_end) : update.is("current_period_end", null);
+    const { error } = await update;
+    if (error) throw new Error("SUBSCRIPTION_WRITE_FAILED");
+  })();
+  reconciliationInFlight.set(organizationId, task);
+  try { await task; } finally { reconciliationInFlight.delete(organizationId); }
+}
+
 async function summaryForUser(userId: string) {
   const { data: membership, error: membershipError } = await admin
     .from("organization_users")
@@ -217,6 +283,9 @@ async function summaryForUser(userId: string) {
     throw new HttpError(404, "ORGANIZATION_NOT_FOUND");
 
   const organizationId = membership.organization_id;
+  if (["owner", "admin"].includes(membership.role)) {
+    try { await reconcileOnDemand(organizationId); } catch { console.warn("On-demand reconciliation failed"); }
+  }
   const [
     { data: organization },
     { data: subscription },
@@ -275,6 +344,12 @@ Deno.serve(async (req) => {
 
     const organizationId = String(body.organizationId || "");
     if (!organizationId) throw new HttpError(400, "ORGANIZATION_REQUIRED");
+
+    if (body.action === "ensure-access") {
+      await requireOrgRole(user.id, organizationId, ["owner", "admin"]);
+      await reconcileOnDemand(organizationId);
+      return reply({ ok: true });
+    }
 
     if (body.action === "sync") {
       await requireOrgRole(user.id, organizationId, ["owner", "admin", "editor"]);
