@@ -23,7 +23,7 @@ export function DownloadsPage() {
   }, []);
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = "Baixar PontoView Player | PontoView Telas";
+    document.title = "Baixar PontoView Player | PontoView telas.";
     return () => { document.title = previousTitle; };
   }, []);
   useEffect(() => {
@@ -35,11 +35,11 @@ export function DownloadsPage() {
   return (
     <div className="pv-home pv-downloads">
       <header className={`pv-home-header${scrolled ? " is-compact" : ""}`}>
-        <Link className="pv-home-brand" to="/" aria-label="PontoView Telas, página inicial">
+        <Link className="pv-home-brand" to="/" aria-label="PontoView telas. — página inicial">
           <span className="pv-home-brandmark">
             <img className="pv-home-brand-icon" src="/assets/IconeBranco.png" alt="" />
           </span>
-          <span className="pv-home-brandname"><strong><b>Ponto</b><span>View</span></strong><small>Telas</small></span>
+          <span className="pv-home-brandname"><strong><b>Ponto</b><span>View</span></strong><small>telas.</small></span>
         </Link>
         <nav className="pv-home-nav" aria-label="Navegação principal">
           <Link to="/">Início</Link>
@@ -57,13 +57,13 @@ export function DownloadsPage() {
       </header>
       <div className={`pv-home-menu-overlay${menuOpen ? " open" : ""}`} aria-hidden={!menuOpen} onClick={() => setMenuOpen(false)}>
         <div className="pv-home-menu-panel" onClick={event => event.stopPropagation()}>
-          <div className="pv-home-menu-head"><span>PontoView Telas</span><button type="button" onClick={() => setMenuOpen(false)} aria-label="Fechar menu"><X /></button></div>
+          <div className="pv-home-menu-head"><span>PontoView telas.</span><button type="button" onClick={() => setMenuOpen(false)} aria-label="Fechar menu"><X /></button></div>
           <div className="pv-home-menu-actions">
             <Link className="pv-home-menu-login" to="/login" onClick={() => setMenuOpen(false)}>Entrar</Link>
             <Link className="pv-home-menu-primary" to="/cadastro" onClick={() => setMenuOpen(false)}>Criar conta <ArrowRight /></Link>
           </div>
           <div className="pv-home-menu-grid">
-            <Link to="/" onClick={() => setMenuOpen(false)}><strong>Página inicial</strong><span>Conheça o PontoView Telas</span></Link>
+            <Link to="/" onClick={() => setMenuOpen(false)}><strong>Página inicial</strong><span>Conheça o PontoView telas.</span></Link>
             <Link to="/downloads" onClick={() => setMenuOpen(false)}><strong>Baixar player</strong><span>Windows, Android TV e navegador</span></Link>
             <a href="https://pontoview.com.br/legal/" onClick={() => setMenuOpen(false)}><strong>Privacidade e segurança</strong><span>Dados, termos e transparência</span></a>
             <a href="https://pontoview.com.br/suporte/" onClick={() => setMenuOpen(false)}><strong>Suporte</strong><span>Precisa de ajuda?</span></a>
@@ -73,7 +73,7 @@ export function DownloadsPage() {
 
       <main className="pv-downloads-content">
         <section className="pv-downloads-intro" aria-labelledby="downloads-title">
-          <span className="pv-home-section-label">PLAYER PONTOVIEW TELAS</span>
+          <span className="pv-home-section-label">Player PontoView telas.</span>
           <h1 id="downloads-title">Escolha onde colocar sua tela no ar.</h1>
           <p>Use o navegador ou instale um player dedicado. A vinculação é feita com o código exibido na TV ou no computador.</p>
         </section>
@@ -119,14 +119,14 @@ export function DownloadsPage() {
           <div className="pv-home-section-head pv-home-section-head-left">
             <span>ANDROID TV</span>
             <h2 id="downloads-guide-title">Instale diretamente na sua TV.</h2>
-            <p>Use o aplicativo Downloader para baixar a APK oficial do PontoView Telas, sem precisar transferir arquivos de outro dispositivo.</p>
+            <p>Use o aplicativo Downloader para baixar a APK oficial do PontoView telas sem precisar transferir arquivos de outro dispositivo.</p>
           </div>
           <div className="pv-downloads-guide-layout">
             <ol className="pv-downloads-steps">
               <li><span className="pv-downloads-step-number">01</span><div><h3>Abra o Downloader</h3><p>Instale o aplicativo <strong>Downloader</strong> pela loja de apps da sua Android TV e abra-o.</p></div></li>
               <li><span className="pv-downloads-step-number">02</span><div><h3>Acesse esta página</h3><p>No campo de endereço do Downloader, digite:</p><code>telas.pontoview.com.br/downloads</code></div></li>
               <li><span className="pv-downloads-step-number">03</span><div><h3>Baixe e instale</h3><p>Selecione <strong>Baixar APK</strong>. Quando o download terminar, escolha <strong>Instalar</strong>.</p></div></li>
-              <li><span className="pv-downloads-step-number">04</span><div><h3>Vincule sua tela</h3><p>Abra o PontoView Telas e informe no painel administrativo o código exibido na TV.</p></div></li>
+              <li><span className="pv-downloads-step-number">04</span><div><h3>Vincule sua tela</h3><p>Abra o PontoView telas e informe no painel administrativo o código exibido na TV.</p></div></li>
             </ol>
             <aside className="pv-downloads-help">
               <div className="pv-downloads-help-icon"><ShieldCheck aria-hidden="true" /></div>
@@ -147,9 +147,9 @@ export function DownloadsPage() {
       <footer className="pv-home-footer">
         <Link className="pv-home-brand pv-home-footer-brand" to="/">
           <span className="pv-home-brandmark"><img className="pv-home-brand-icon" src="/assets/TelasIconAzul.png?v=20261016-4" alt="" /></span>
-          <span className="pv-home-brandname"><strong>PontoView</strong><small>Telas</small></span>
+          <span className="pv-home-brandname"><strong>PontoView</strong><small>telas.</small></span>
         </Link>
-        <p>PontoView Telas · um produto PontoView</p>
+        <p>PontoView telas. · um produto PontoView</p>
         <nav aria-label="Links institucionais">
           <a href="https://pontoview.com.br">Ecossistema</a>
           <a href="https://pontoview.com.br/legal/privacidade/">Privacidade</a>

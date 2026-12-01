@@ -49,7 +49,7 @@ const guides: HelpGuide[] = [
       "Se pretende usar arquivos próprios, conecte primeiro o Google Drive em Empresa.",
       "Em Conteúdo, adicione imagens, vídeos do Drive, YouTube ou Painéis PontoView.",
       "Em Playlists, crie uma sequência e coloque os conteúdos na ordem desejada.",
-      "Abra tv.pontoview.com.br na TV ou use o aplicativo PontoView Telas para obter o código de conexão.",
+      "Abra tv.pontoview.com.br na TV ou use o aplicativo PontoView telas para obter o código de conexão.",
       "Em Telas, clique em Conectar tela, informe o código e escolha a playlist padrão.",
       "Se quiser automatizar horários, abra Telas → Configurar esta tela → Programação.",
     ],
@@ -260,7 +260,7 @@ export function HelpPage() {
       <div className="help-hero">
         <small>CENTRAL DE AJUDA</small>
         <h1>Como podemos ajudar?</h1>
-        <p>Instruções diretas para configurar, operar e resolver as situações mais comuns do PontoView Telas.</p>
+        <p>Instruções diretas para configurar, operar e resolver as situações mais comuns do PontoView telas.</p>
         <label className="search">
           <Search />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por tela, playlist, clima, YouTube…" />

@@ -69,7 +69,7 @@ export function HomePage() {
 
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = "PontoView Telas | Comunicação em TVs";
+    document.title = "PontoView telas. | Comunicação em TVs";
     return () => {
       document.title = previousTitle;
     };
@@ -89,13 +89,13 @@ export function HomePage() {
   return (
     <div className="pv-home">
       <header className={`pv-home-header${scrolled ? " is-compact" : ""}`}>
-        <Link className="pv-home-brand" to="/" aria-label="PontoView Telas">
+        <Link className="pv-home-brand" to="/" aria-label="PontoView telas.">
           <span className="pv-home-brandmark">
             <img className="pv-home-brand-icon" src="/assets/IconeBranco.png" alt="" />
           </span>
           <span className="pv-home-brandname">
             <strong><b>Ponto</b><span>View</span></strong>
-            <small>Telas</small>
+            <small>telas.</small>
           </span>
         </Link>
 
@@ -136,7 +136,7 @@ export function HomePage() {
       >
         <div className="pv-home-menu-panel" onClick={(event) => event.stopPropagation()}>
           <div className="pv-home-menu-head">
-            <span>PontoView Telas</span>
+            <span>PontoView telas.</span>
             <button type="button" aria-label="Fechar menu" onClick={() => setMenuOpen(false)}><X /></button>
           </div>
           <div className="pv-home-menu-actions">
@@ -162,7 +162,7 @@ export function HomePage() {
             </a>
             <a href="#como-funciona" onClick={() => setMenuOpen(false)}>
               <strong>Como funciona</strong>
-              <span>Entender o fluxo do Telas</span>
+              <span>Entender o fluxo da plataforma</span>
             </a>
             <a href="#recursos" onClick={() => setMenuOpen(false)}>
               <strong>Recursos</strong>
@@ -176,7 +176,7 @@ export function HomePage() {
         <section className="pv-home-hero">
           <div className="pv-home-hero-copy">
             <span className="pv-home-kicker">
-              <Sparkles /> PontoView Telas · um produto PontoView
+              <Sparkles /> PontoView telas. · um produto PontoView
             </span>
             <h1>Transforme TVs em canais de comunicação.</h1>
             <p>
@@ -203,7 +203,7 @@ export function HomePage() {
             </div>
           </div>
 
-          <div className="pv-home-visual" aria-label="Prévia do PontoView Telas">
+          <div className="pv-home-visual" aria-label="Prévia do PontoView telas.">
             <div className="pv-home-browser">
               <div className="pv-home-browserbar">
                 <span className="pv-home-dots"><i /><i /><i /></span>
@@ -264,7 +264,7 @@ export function HomePage() {
           </div>
         </section>
 
-        <section className="pv-home-strip pv-home-value-strip" aria-label="Proposta PontoView Telas">
+        <section className="pv-home-strip pv-home-value-strip" aria-label="Proposta PontoView telas.">
           <article>
             <span className="pv-home-value-icon"><Unplug /></span>
             <div><small>ATUALIZAÇÃO</small><strong>Menos pendrive.</strong></div>
@@ -284,7 +284,7 @@ export function HomePage() {
             <span>COMO FUNCIONA</span>
             <h2>Da sua biblioteca para a TV, do seu jeito.</h2>
             <p>
-              O PontoView Telas organiza a operação em três etapas claras. Você
+              A plataforma organiza a operação em três etapas claras. Você
               prepara a programação, conecta a tela e deixa o player fazer o resto.
             </p>
           </div>
@@ -332,8 +332,8 @@ export function HomePage() {
             <span className="pv-home-section-label">PENSADO PARA OPERAÇÃO REAL</span>
             <h2>A TV fica na parede. O controle fica com você.</h2>
             <p>
-              Atualize a programação sem precisar ir até cada aparelho. O PontoView
-              Telas separa a gestão do conteúdo da reprodução para tornar a rotina
+              Atualize a programação sem precisar ir até cada aparelho. O sistema
+              separa a gestão do conteúdo da reprodução para tornar a rotina
               mais simples e previsível.
             </p>
             <div className="pv-home-control-list">
@@ -346,7 +346,7 @@ export function HomePage() {
           <div className="pv-home-screen-demo">
             <div className="pv-home-screen-frame">
               <div className="pv-home-screen-content">
-                <span>PONTOVIEW TELAS</span>
+                <span>PontoView telas.</span>
                 <strong>Bom conteúdo também precisa de uma boa tela.</strong>
                 <p>Informação clara, organizada e pronta para o ambiente.</p>
               </div>
@@ -374,7 +374,7 @@ export function HomePage() {
 
         <section className="pv-home-final">
           <div>
-            <span>PONTOVIEW TELAS</span>
+            <span>PontoView telas.</span>
             <h2>Sua próxima atualização pode acontecer pela web, não por pendrive.</h2>
             <p>Crie sua Conta PontoView e comece a organizar suas telas em um só lugar.</p>
           </div>
@@ -390,9 +390,9 @@ export function HomePage() {
           <span className="pv-home-brandmark">
             <img className="pv-home-brand-icon" src="/assets/TelasIconAzul.png?v=20261016-4" alt="" />
           </span>
-          <span className="pv-home-brandname"><strong>PontoView</strong><small>Telas</small></span>
+          <span className="pv-home-brandname"><strong>PontoView</strong><small>telas.</small></span>
         </Link>
-        <p>PontoView Telas · um produto PontoView</p>
+        <p>PontoView telas. · um produto PontoView</p>
         <nav aria-label="Links institucionais">
           <a href="https://pontoview.com.br">Ecossistema</a>
           <a href="https://pontoview.com.br/legal/privacidade/">Privacidade</a>

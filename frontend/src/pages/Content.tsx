@@ -1203,7 +1203,7 @@ function ContentForm({
               <option value="news">Notícias</option>
               <option value="menu_board">Menu Board</option>
               <option value="messages">Mensagens</option>
-              <option value="busboard">BusBoard</option>
+              <option value="busboard">rotas.</option>
             </select>
           </label>
           <label>
@@ -1272,7 +1272,7 @@ function appName(key: string) {
         news: "Notícias",
         menu_board: "Menu Board",
         messages: "Mensagens",
-        busboard: "BusBoard",
+        busboard: "rotas.",
         outubro_rosa: "Outubro Rosa",
       } as Record<string, string>
     )[key] || "App PontoView"

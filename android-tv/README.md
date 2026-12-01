@@ -1,4 +1,4 @@
-# PontoView Telas Android TV 2.0.0 beta 9
+# PontoView telas. Android TV 2.0.0 beta 9
 
 Arquitetura de vídeo otimizada para sticks Android de baixo custo.
 

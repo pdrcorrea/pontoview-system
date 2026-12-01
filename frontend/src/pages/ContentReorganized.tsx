@@ -78,7 +78,7 @@ type LegacyApp = {
 const LEGACY_APPS: LegacyApp[] = [
   { key: "clock", title: "Relógio", description: "Hora e data em tela cheia.", duration: 30, emoji: "🕒", online: false },
   { key: "menu_board", title: "Menu Board", description: "Painel de cardápio para exibição em tela cheia.", duration: 30, emoji: "🍽️", online: false },
-  { key: "busboard", title: "BusBoard", description: "Integração visual com informações de mobilidade.", duration: 30, emoji: "🚌", online: true },
+  { key: "busboard", title: "rotas.", description: "Integração visual com informações de mobilidade.", duration: 30, emoji: "🚌", online: true },
 ];
 
 const typeLabel: Record<MediaType, string> = {

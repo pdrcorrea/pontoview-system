@@ -43,10 +43,10 @@ function AuthLayout({
     <div className="auth-page auth-main-style pv-auth-v1 pv-auth-editorial">
       <section className="auth-brand pv-auth-identity">
         <div className="auth-main-pitch">
-          <span className="pv-editorial-kicker">Telas</span>
+          <span className="pv-editorial-kicker">telas.</span>
           <h1>Transforme TVs em <em>canais de comunicação.</em></h1>
           <p>Sua programação, seus conteúdos e todas as suas telas em um único lugar.</p>
-          <div className="pv-editorial-features" aria-label="Funcionalidades do Telas">
+          <div className="pv-editorial-features" aria-label="Funcionalidades da plataforma">
             <div><Clapperboard aria-hidden="true" /><span><strong>Playlists</strong><small>Imagens, vídeos e YouTube</small></span></div>
             <div><PanelsTopLeft aria-hidden="true" /><span><strong>Layouts flexíveis</strong><small>Vários conteúdos na mesma TV</small></span></div>
             <div><CloudSun aria-hidden="true" /><span><strong>Painéis automáticos</strong><small>Clima, notícias e informações</small></span></div>
@@ -57,7 +57,7 @@ function AuthLayout({
 
       <main className="auth-card pv-auth-form-side">
         <div className="auth-main-card pv-auth-form-surface">
-          <Link className="pv-auth-product" to="/" aria-label="Voltar ao PontoView Telas"><img src="/assets/pv-telas-soft3d.svg" alt="" /><span>PontoView <small>Acesso ao Telas</small></span></Link>
+          <Link className="pv-auth-product" to="/" aria-label="Voltar ao PontoView telas."><img src="/assets/pv-telas-soft3d.svg" alt="" /><span>PontoView <small>telas.</small></span></Link>
           <h2>{title}</h2>
           <p>{text}</p>
 
@@ -229,7 +229,7 @@ export function SignupPage() {
       <AuthLayout title="Confirme seu e-mail." text="Só falta confirmar o endereço usado na sua Conta PontoView.">
         <div className="auth-success">
           <Mail />
-          <p>Enviamos um link de confirmação. Ao abrir, você verá a confirmação e poderá continuar para o PontoView Telas.</p>
+          <p>Enviamos um link de confirmação. Ao abrir, você verá a confirmação e poderá continuar para o PontoView telas.</p>
         </div>
         <Link className="btn secondary full" to="/login">
           Voltar ao login
@@ -237,7 +237,7 @@ export function SignupPage() {
       </AuthLayout>
     );
   return (
-    <AuthLayout title="Crie sua Conta PontoView." text="Sua conta identifica você no ecossistema PontoView. Comece pelo PontoView Telas.">
+    <AuthLayout title="Crie sua Conta PontoView." text="Sua conta identifica você no ecossistema PontoView. Comece pelo PontoView telas.">
       <form onSubmit={submit} className="auth-form">
         <label>
           Seu nome
@@ -385,10 +385,10 @@ export function AuthCallback() {
     <AuthLayout title="E-mail confirmado." text="Sua Conta PontoView está ativa e pronta para uso.">
       <div className="auth-success">
         <CheckCircle2 />
-        <p>Confirmação concluída. Você já pode continuar para o PontoView Telas.</p>
+        <p>Confirmação concluída. Você já pode continuar para o PontoView telas.</p>
       </div>
       <Link className="btn primary full" to="/dashboard">
-        Continuar para o PontoView Telas
+        Continuar para o PontoView telas.
       </Link>
       <a className="btn secondary full" href="https://pontoview.com.br">
         Conhecer o ecossistema PontoView

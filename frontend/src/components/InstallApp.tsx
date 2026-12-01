@@ -55,7 +55,7 @@ export function InstallApp() {
   }
 
   return (
-    <section className="pv-install" aria-label="Instalar PontoView Telas">
+    <section className="pv-install" aria-label="Instalar PontoView telas.">
       <button type="button" className="pv-install-trigger" onClick={install}>
         <Smartphone size={19} aria-hidden="true" />
         <span>Instalar aplicativo</span>
@@ -78,7 +78,7 @@ export function InstallApp() {
             </ol>
           ) : (
             <ol>
-              <li>Abra o PontoView Telas no <strong>Chrome</strong> do Android.</li>
+              <li>Abra o PontoView telas no <strong>Chrome</strong> do Android.</li>
               <li>No menu do navegador, escolha <strong>Instalar app</strong> ou <strong>Adicionar à tela inicial</strong>.</li>
               <li>Confirme a instalação para abrir pelo ícone.</li>
             </ol>

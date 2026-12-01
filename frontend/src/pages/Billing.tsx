@@ -111,7 +111,7 @@ export function BillingPage() {
   if (loading && !usage) {
     return (
       <>
-        <PageHead eyebrow="Financeiro" title="PontoView Telas" text="Carregando informações da assinatura." />
+        <PageHead eyebrow="Financeiro" title="PontoView telas." text="Carregando informações da assinatura." />
         <div className="panel"><p>Carregando informações financeiras…</p></div>
       </>
     );
@@ -140,7 +140,7 @@ export function BillingPage() {
           <section className="panel billing-clean-summary">
             <div className="billing-clean-top">
               <div>
-                <span className="billing-clean-label">Assinatura PontoView Telas</span>
+                <span className="billing-clean-label">Assinatura PontoView telas.</span>
                 <div className="billing-clean-total">{exempt ? "Isenta" : money(monthlyValue)} {!exempt && <small>/ mês</small>}</div>
                 {!exempt && <p>{money(usage.unitPriceCents)} por tela · {usage.activeScreens} {usage.activeScreens === 1 ? "tela" : "telas"}</p>}
               </div>
@@ -182,7 +182,7 @@ export function BillingPage() {
                   <summary>
                     <span className="billing-ledger-main">
                       <strong>{formatDate(payment.paid_at || payment.created_at)}</strong>
-                      <small>PontoView Telas · Mensalidade</small>
+                      <small>PontoView telas. · Mensalidade</small>
                     </span>
                     <span className="billing-ledger-side">
                       <strong>{money(payment.amount_cents)}</strong>
@@ -193,7 +193,7 @@ export function BillingPage() {
                     <ChevronDown className="billing-ledger-chevron" size={18} aria-hidden="true" />
                   </summary>
                   <div className="billing-ledger-details">
-                    <div><span>Descrição</span><b>Assinatura PontoView Telas</b></div>
+                    <div><span>Descrição</span><b>Assinatura PontoView telas.</b></div>
                     <div><span>Situação</span><b>{paymentStatus(payment.status)}</b></div>
                     <div><span>Valor</span><b>{money(payment.amount_cents)}</b></div>
                     <div><span>Data</span><b>{formatDate(payment.paid_at || payment.created_at)}</b></div>

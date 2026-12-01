@@ -1,7 +1,7 @@
 self.addEventListener("push", event => {
   let payload = {};
   try { payload = event.data ? event.data.json() : {}; } catch {}
-  const title = typeof payload.title === "string" ? payload.title : "PontoView Telas";
+  const title = typeof payload.title === "string" ? payload.title : "PontoView telas.";
   const body = typeof payload.body === "string" ? payload.body : "Você tem uma atualização.";
   const url = typeof payload.url === "string" && payload.url.startsWith("/") && !payload.url.startsWith("//") ? payload.url : "/dashboard";
   event.waitUntil(self.registration.showNotification(title, {
