@@ -91,7 +91,7 @@ export function HomePage() {
       <header className={`pv-home-header${scrolled ? " is-compact" : ""}`}>
         <Link className="pv-home-brand" to="/" aria-label="PontoView telas.">
           <span className="pv-home-brandmark">
-            <img className="pv-home-brand-icon" src="/assets/IconeBranco.png" alt="" />
+            <img className="pv-home-brand-icon" src="/assets/pv-telas-soft3d.svg" alt="" />
           </span>
           <span className="pv-home-brandname">
             <strong><b>Ponto</b><span>View</span></strong>

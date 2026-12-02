@@ -50,7 +50,7 @@
 .pv-home .pv-home-brand-logo { display: none !important; }
 
 .pv-home .pv-home-brand-icon {
-  content: url("/assets/IconeAzul.png?v=20261017-3") !important;
+  content: url("/assets/pv-telas-soft3d.svg") !important;
   display: block !important;
   width: var(--pv-brand-icon-size) !important;
   height: var(--pv-brand-icon-size) !important;
