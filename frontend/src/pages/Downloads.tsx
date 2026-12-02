@@ -146,7 +146,7 @@ export function DownloadsPage() {
 
       <footer className="pv-home-footer">
         <Link className="pv-home-brand pv-home-footer-brand" to="/">
-          <span className="pv-home-brandmark"><img className="pv-home-brand-icon" src="/assets/TelasIconAzul.png?v=20261016-4" alt="" /></span>
+          <span className="pv-home-brandmark"><img className="pv-home-brand-icon" src="/assets/pv-telas-soft3d.svg" alt="" /></span>
           <span className="pv-home-brandname"><strong>PontoView</strong><small>telas.</small></span>
         </Link>
         <p>PontoView telas. · um produto PontoView</p>
