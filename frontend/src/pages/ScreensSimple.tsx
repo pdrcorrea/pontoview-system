@@ -1,3 +1,4 @@
+import { OperatingPeriodsEditor } from "../lib/OperatingPeriodsEditor";
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import {
   Building2,
@@ -43,7 +44,7 @@ import {
   formData,
   timeAgo,
 } from "../components/ui";
-import { defaultOperatingHours, normalizeOperatingHours, operatingHoursSummary } from "../lib/operatingHours";
+import { defaultOperatingHours, normalizeOperatingHours, operatingHoursSummary, validOperatingPeriods } from "../lib/operatingHours";
 import { CURRENT_PLAYER_VERSION } from "../lib/playerVersion";
 import { invokeFunction, supabase } from "../lib/supabase";
 import type { OperatingHours, Playlist, Screen, ScreenRotation, ScreenSettings, ScreenStatus, WeatherLocation } from "../types";
@@ -591,7 +592,7 @@ function ScreenEditor({
       setActiveTab("visual");
       return;
     }
-    if (settings.operating_hours.enabled && !settings.operating_hours.weekdays.length) {
+    if (!validOperatingPeriods(settings.operating_hours)) {
       setError("Escolha pelo menos um dia de funcionamento.");
       setActiveTab("schedule");
       return;
@@ -1261,12 +1262,7 @@ function ProgrammingSettings({
   };
 
   const toggleOperating = () => onOperatingHoursChange({ ...operatingHours, enabled: !operatingHours.enabled });
-  const toggleOperatingDay = (day: number) => {
-    const weekdays = operatingHours.weekdays.includes(day)
-      ? operatingHours.weekdays.filter((item) => item !== day)
-      : [...operatingHours.weekdays, day].sort((a, b) => a - b);
-    onOperatingHoursChange({ ...operatingHours, weekdays });
-  };
+
 
   return (
     <>
@@ -1300,19 +1296,7 @@ function ProgrammingSettings({
 
         {operatingHours.enabled && (
           <div className="nested-setting operating-fields">
-            <b>Dias em funcionamento</b>
-            <div className="weekday-picker">
-              {weekdayNames.map((label, index) => (
-                <label key={label}>
-                  <input type="checkbox" checked={operatingHours.weekdays.includes(index)} onChange={() => toggleOperatingDay(index)} />
-                  <span>{label}</span>
-                </label>
-              ))}
-            </div>
-            <div className="form-row">
-              <label className="simple-field">Ligar às<input type="time" value={operatingHours.start} onChange={(event) => onOperatingHoursChange({ ...operatingHours, start: event.target.value })} /></label>
-              <label className="simple-field">Entrar em repouso às<input type="time" value={operatingHours.end} onChange={(event) => onOperatingHoursChange({ ...operatingHours, end: event.target.value })} /></label>
-            </div>
+            <OperatingPeriodsEditor value={operatingHours} onChange={onOperatingHoursChange} />
             <small>Horários que atravessam a meia-noite também funcionam, por exemplo 18:00 até 02:00.</small>
           </div>
         )}

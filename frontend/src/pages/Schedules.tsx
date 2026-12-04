@@ -1,3 +1,4 @@
+import { OperatingPeriodsEditor } from "../lib/OperatingPeriodsEditor";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
   CalendarClock,
@@ -22,6 +23,7 @@ import {
   isWithinOperatingHours,
   normalizeOperatingHours,
   operatingHoursSummary,
+  validOperatingPeriods,
 } from "../lib/operatingHours";
 import { supabase } from "../lib/supabase";
 import type { OperatingHours, Playlist, Screen, ScreenSettings } from "../types";
@@ -347,28 +349,24 @@ function OperatingHoursModal({ screen, busy, error, onClose, onSave }: {
   onSave: (value: OperatingHours) => void;
 }) {
   const initial = normalizeOperatingHours(firstSettings(screen)?.operating_hours || defaultOperatingHours);
-  const [enabled, setEnabled] = useState(initial.enabled);
-  const [days, setDays] = useState(initial.weekdays);
-  const [start, setStart] = useState(initial.start);
-  const [end, setEnd] = useState(initial.end);
-  const toggleDay = (day: number) => setDays((value) => value.includes(day) ? value.filter((item) => item !== day) : [...value, day].sort((a, b) => a - b));
+  const [value, setValue] = useState(initial);
+  const enabled = value.enabled;
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (enabled && !days.length) return;
-    onSave({ enabled, weekdays: days.length ? days : defaultOperatingHours.weekdays, start, end });
+    if (!validOperatingPeriods(value)) return;
+    onSave(value);
   };
   return (
     <Modal eyebrow="FUNCIONAMENTO DA TELA" title={screen.name} onClose={onClose}>
       <form className="youtube-form" onSubmit={submit}>
-        <label className="checkbox-row"><input type="checkbox" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} /><span><b>Usar horário de funcionamento</b><small>Fora desse período o Player fica totalmente preto.</small></span></label>
+        <label className="checkbox-row"><input type="checkbox" checked={enabled} onChange={(event) => setValue(current => ({ ...current, enabled: event.target.checked }))} /><span><b>Usar horário de funcionamento</b><small>Fora desse período o Player fica totalmente preto.</small></span></label>
         {enabled && (
           <>
-            <fieldset className="screen-picker"><legend>Dias em funcionamento</legend><div className="weekday-picker">{weekdayNames.map((name, index) => <label key={name}><input type="checkbox" checked={days.includes(index)} onChange={() => toggleDay(index)} /><span>{name}</span></label>)}</div></fieldset>
-            <div className="form-row"><label>Ligar às<input type="time" value={start} onChange={(event) => setStart(event.target.value)} required /></label><label>Entrar em repouso às<input type="time" value={end} onChange={(event) => setEnd(event.target.value)} required /></label></div>
+            <OperatingPeriodsEditor value={value} onChange={setValue} />
             <div className="info-box"><PowerOff /><span><b>Horários que atravessam a meia-noite são aceitos</b><small>Ex.: 18:00 → 02:00 mantém a tela ativa até 02:00 do dia seguinte.</small></span></div>
           </>
         )}
-        <FormMessage error={enabled && !days.length ? "Selecione pelo menos um dia de funcionamento." : error} />
+        <FormMessage error={!validOperatingPeriods(value) ? "Informe dias e horários válidos em todos os períodos." : error} />
         <div className="modal-actions"><button type="button" className="btn secondary" onClick={onClose}>Cancelar</button><AsyncButton busy={busy} className="btn primary">Salvar funcionamento</AsyncButton></div>
       </form>
     </Modal>

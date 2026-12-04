@@ -89,7 +89,14 @@ export interface ScreenStatus {
   screenshot_at: string | null;
 }
 
+export interface OperatingPeriod {
+  weekdays: number[];
+  start: string;
+  end: string;
+}
+
 export interface OperatingHours {
+  periods?: OperatingPeriod[];
   enabled: boolean;
   weekdays: number[];
   start: string;

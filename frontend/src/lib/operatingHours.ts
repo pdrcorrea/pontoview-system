@@ -1,4 +1,4 @@
-import type { OperatingHours } from "../types";
+import type { OperatingHours, OperatingPeriod } from "../types";
 
 export const defaultOperatingHours: OperatingHours = {
   enabled: false,
@@ -41,16 +41,35 @@ function localParts(date: Date, timeZone: string) {
   };
 }
 
-export function normalizeOperatingHours(value?: Partial<OperatingHours> | null): OperatingHours {
+function normalizePeriod(value?: Partial<OperatingPeriod> | null): OperatingPeriod {
   const weekdays = Array.isArray(value?.weekdays)
     ? value.weekdays.map(Number).filter((day) => Number.isInteger(day) && day >= 0 && day <= 6)
     : defaultOperatingHours.weekdays;
   return {
-    enabled: Boolean(value?.enabled),
     weekdays: weekdays.length ? Array.from(new Set(weekdays)).sort((a, b) => a - b) : defaultOperatingHours.weekdays,
     start: /^\d{1,2}:\d{2}/.test(String(value?.start || "")) ? String(value!.start).slice(0, 5) : defaultOperatingHours.start,
     end: /^\d{1,2}:\d{2}/.test(String(value?.end || "")) ? String(value!.end).slice(0, 5) : defaultOperatingHours.end,
   };
+}
+
+export function operatingPeriods(value?: Partial<OperatingHours> | null): OperatingPeriod[] {
+  return Array.isArray(value?.periods) && value.periods.length
+    ? value.periods.map(normalizePeriod)
+    : [normalizePeriod(value)];
+}
+
+export function normalizeOperatingHours(value?: Partial<OperatingHours> | null): OperatingHours {
+  const periods = operatingPeriods(value);
+  return { enabled: Boolean(value?.enabled), ...periods[0], periods };
+}
+
+export function withOperatingPeriods(value: OperatingHours, periods: OperatingPeriod[]): OperatingHours {
+  return { ...value, ...periods[0], periods };
+}
+
+export function validOperatingPeriods(value: OperatingHours) {
+  return !value.enabled || (value.periods?.length ? value.periods : [value]).every(p =>
+    p.weekdays.length > 0 && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(p.start) && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(p.end));
 }
 
 export function isWithinOperatingHours(
@@ -61,19 +80,20 @@ export function isWithinOperatingHours(
   const config = normalizeOperatingHours(raw);
   if (!config.enabled) return true;
   const { weekday, minuteOfDay } = localParts(now, timeZone);
-  const start = minutes(config.start, 0);
-  const end = minutes(config.end, 23 * 60 + 59);
-
-  if (start === end) return config.weekdays.includes(weekday);
-  if (start < end) return config.weekdays.includes(weekday) && minuteOfDay >= start && minuteOfDay < end;
-  if (minuteOfDay >= start) return config.weekdays.includes(weekday);
-  const previousDay = (weekday + 6) % 7;
-  return minuteOfDay < end && config.weekdays.includes(previousDay);
+  return operatingPeriods(config).some(period => {
+    const start = minutes(period.start, 0);
+    const end = minutes(period.end, 23 * 60 + 59);
+    if (start === end) return period.weekdays.includes(weekday);
+    if (start < end) return period.weekdays.includes(weekday) && minuteOfDay >= start && minuteOfDay < end;
+    if (minuteOfDay >= start) return period.weekdays.includes(weekday);
+    return minuteOfDay < end && period.weekdays.includes((weekday + 6) % 7);
+  });
 }
 
 export function operatingHoursSummary(raw?: Partial<OperatingHours> | null) {
   const value = normalizeOperatingHours(raw);
   if (!value.enabled) return "Sempre ligada";
+  if ((value.periods?.length || 0) > 1) return `${value.periods!.length} períodos · ${value.periods!.map(p => `${p.start}–${p.end}`).join(" / ")}`;
   const weekdays = value.weekdays;
   const days = weekdays.length === 7
     ? "Todos os dias"
