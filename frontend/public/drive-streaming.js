@@ -11,6 +11,30 @@
   const nativeVideoStreams = new Map();
   let nativeBridgePatched = false;
 
+  function currentNativeStream(cacheKey) {
+    const stream = nativeVideoStreams.get(cacheKey);
+    if (!stream || stream.expiresAt <= Date.now()) {
+      nativeVideoStreams.delete(cacheKey);
+      return "";
+    }
+    return stream.url;
+  }
+
+  function rememberNativeStream(cacheKey, streamUrl) {
+    // A ticket is valid for 15 minutes from issuance, not from each cache hit.
+    // Decode only its expiry for local eviction; the server verifies the signature.
+    try {
+      const ticket = new URL(streamUrl).searchParams.get("ticket");
+      const payload = ticket?.split(".")[0];
+      if (!payload) return;
+      const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+      const expiry = Number(JSON.parse(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "="))).exp);
+      if (Number.isFinite(expiry) && expiry > Date.now() + 30_000) {
+        nativeVideoStreams.set(cacheKey, { url: String(streamUrl), expiresAt: expiry - 30_000 });
+      }
+    } catch {}
+  }
+
   // Android local-first playback used to wait for the complete MP4 download before
   // exposing a playable URL. Keep the local cache behavior, but expose the signed
   // stream URL immediately while the native bridge warms that cache in background.
@@ -31,7 +55,7 @@
               try {
                 if (hasCachedVideo(session, cacheKey)) return true;
               } catch {}
-              return nativeVideoStreams.has(cacheKey);
+              return Boolean(currentNativeStream(cacheKey));
             };
           }
 
@@ -41,13 +65,13 @@
                 const localUrl = getLocalVideoUrl(session, cacheKey);
                 if (localUrl) return localUrl;
               } catch {}
-              return nativeVideoStreams.get(cacheKey) || "";
+              return currentNativeStream(cacheKey);
             };
           }
 
           if (prop === "preloadVideo") {
             return (session, streamUrl, cacheKey) => {
-              if (streamUrl && cacheKey) nativeVideoStreams.set(cacheKey, String(streamUrl));
+              if (streamUrl && cacheKey) rememberNativeStream(cacheKey, streamUrl);
               try {
                 preloadVideo(session, streamUrl, cacheKey);
               } catch {}

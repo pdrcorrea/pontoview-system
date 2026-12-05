@@ -319,7 +319,7 @@ export function PlayerPage() {
   const [index, setIndex] = useState(0);
   const [playbackCycle, setPlaybackCycle] = useState(0);
   const [allMediaFailed, setAllMediaFailed] = useState(false);
-  const failedMediaRef = useRef<Set<string>>(new Set());
+  const failedMediaRef = useRef<Map<string, number>>(new Map());
   const [connected, setConnected] = useState(navigator.onLine);
   const [error, setError] = useState<string | null>(null);
   const [runtimeNow, setRuntimeNow] = useState(new Date());
@@ -587,7 +587,7 @@ export function PlayerPage() {
     return () => window.removeEventListener("message", onPanelMessage);
   }, [manifest?.news]);
 
-  // Quarantine failed media locally until the playlist contents change.
+  // Keep decoder failures isolated, but allow transient Drive failures to recover.
   const playlistRevision = manifest
     ? JSON.stringify([manifest.playlist?.id, manifest.items.map((entry) => [
         entry.itemId, entry.media.id, entry.media.driveChecksum, entry.media.driveModifiedTime,
@@ -597,6 +597,23 @@ export function PlayerPage() {
     failedMediaRef.current.clear();
     setAllMediaFailed(false);
   }, [activeDevice?.screenId, playlistRevision]);
+
+  useEffect(() => {
+    if (!allMediaFailed) return;
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      for (const [id, retryAt] of failedMediaRef.current) {
+        if (retryAt <= now) failedMediaRef.current.delete(id);
+      }
+      const next = manifest?.items.findIndex((entry) => !failedMediaRef.current.has(entry.itemId)) ?? -1;
+      if (next >= 0) {
+        setIndex(next);
+        setPlaybackCycle((cycle) => cycle + 1);
+        setAllMediaFailed(false);
+      }
+    }, 15_000);
+    return () => window.clearInterval(timer);
+  }, [allMediaFailed, manifest]);
 
   const item = allMediaFailed ? null : (manifest?.items[index] || null);
   const playbackRef = useRef<{ manifest: PlayerManifest | null; item: ManifestItem | null; index: number }>({ manifest: null, item: null, index: 0 });
@@ -645,7 +662,14 @@ export function PlayerPage() {
     void supabase.rpc("player_event", { p_screen_id: activeDevice.screenId, p_token: activeDevice.token, p_event_type: failed ? "media_error" : "content_ended", p_media_id: current.item.media.id, p_playlist_id: current.manifest.playlist?.id || null, p_payload: failed ? { detail: detail || "playback_error" } : { position: current.index } });
     const items = current.manifest.items;
     if (!items.length) return;
-    if (failed) failedMediaRef.current.add(current.item.itemId);
+    const now = Date.now();
+    for (const [id, retryAt] of failedMediaRef.current) {
+      if (retryAt <= now) failedMediaRef.current.delete(id);
+    }
+    if (failed) {
+      const isDrive = current.item.media.type === "drive_video" || current.item.media.type === "drive_image";
+      failedMediaRef.current.set(current.item.itemId, isDrive ? now + 120_000 : Infinity);
+    }
     // Skip media already known to fail, without restarting the same bad decoder.
     const nextOffset = Array.from({ length: items.length }, (_, step) => step + 1)
       .find((offset) => !failedMediaRef.current.has(items[(current.index + offset) % items.length].itemId));
@@ -1032,20 +1056,28 @@ function nativeBounds(element: HTMLElement) {
 
 async function requestDriveStream(media: ManifestItem["media"], device: Device) {
   if (!navigator.onLine) throw new Error("offline");
-  const response = await fetch(`${functionsUrl}/drive-media`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      apikey: supabasePublishableKey || "",
-      "x-screen-id": device.screenId,
-      "x-screen-token": device.token,
-    },
-    body: JSON.stringify({ mediaId: media.id, action: "ticket" }),
-  });
-  if (!response.ok) throw new Error("drive_stream_ticket_error");
-  const payload = await response.json();
-  if (!payload?.streamUrl) throw new Error("drive_stream_url_missing");
-  return payload as { streamUrl: string; mimeType?: string; expiresAt?: string };
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 15_000);
+  try {
+    const response = await fetch(`${functionsUrl}/drive-media`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: supabasePublishableKey || "",
+        "x-screen-id": device.screenId,
+        "x-screen-token": device.token,
+      },
+      body: JSON.stringify({ mediaId: media.id, action: "ticket" }),
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error(`drive_stream_ticket_http_${response.status}`);
+    const payload = await response.json();
+    if (!payload?.streamUrl) throw new Error("drive_stream_url_missing");
+    return payload as { streamUrl: string; mimeType?: string; expiresAt?: string };
+  } finally {
+    window.clearTimeout(timeout);
+  }
 }
 
 async function warmDriveCache(media: ManifestItem["media"], device: Device) {
@@ -1196,7 +1228,7 @@ function AndroidLocalDriveVideoStage({ media, device, onEnd, onError, native }: 
     let active = true;
     let timer: number | null = null;
     const key = driveAssetKey(media, device);
-    const deadline = Date.now() + 4 * 60_000;
+    const deadline = Date.now() + 12_000;
 
     const useLocal = () => {
       try {
@@ -1254,7 +1286,8 @@ function AndroidLocalDriveVideoStage({ media, device, onEnd, onError, native }: 
       if (failed) return;
       failed = true;
       try { native.bridge.clearVideoPulse(native.session); } catch {}
-      onErrorRef.current(detail);
+      // Let the web player obtain a fresh ticket rather than retrying an expired URL.
+      setFallback(true);
     };
 
     const armFrameWatch = () => {
@@ -1389,7 +1422,7 @@ function AndroidLocalDriveVideoStage({ media, device, onEnd, onError, native }: 
       }
     }
     try { native.bridge.clearVideoPulse(native.session); } catch {}
-    onErrorRef.current("android_local_video_error");
+    setFallback(true);
   };
 
   if (fallback) {
@@ -1556,25 +1589,47 @@ function NativeDriveStage({ media, duration, device, onEnd, onNativeFailure, nat
 
 function WebDriveStage({ media, duration, device, onEnd, onError }: { media: ManifestItem["media"]; duration: number; device: Device; onEnd: () => void; onError: (detail: string) => void; }) {
   const [url, setUrl] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [autoplayMuted, setAutoplayMuted] = useState(true);
   const videoRef = useRef<HTMLVideoElement>(null);
   const soundAttemptedRef = useRef(false);
+  const failedAttempt = useRef(-1);
   const onErrorRef = useRef(onError);
   useEffect(() => { onErrorRef.current = onError; }, [onError]);
+  const recover = (detail: string) => {
+    if (failedAttempt.current === attempt) return;
+    failedAttempt.current = attempt;
+    if (media.type === "drive_video" && attempt === 0 && navigator.onLine) {
+      setUrl(null);
+      setAttempt(1);
+      return;
+    }
+    onErrorRef.current(detail);
+  };
   useEffect(() => {
+    setUrl(null);
     setAutoplayMuted(true);
     soundAttemptedRef.current = false;
     let active = true;
     let objectUrl: string | null = null;
-    void consumeDriveAsset(media, device).then((value) => {
-      objectUrl = value;
+    const load = media.type === "drive_video"
+      ? resolveDriveVideoUrl(media, device, attempt > 0)
+      : consumeDriveAsset(media, device);
+    void load.then((value) => {
+      if (value.startsWith("blob:")) objectUrl = value;
       if (active) setUrl(value);
-    }).catch(() => active && onError("drive_fetch_error"));
+      else if (objectUrl) URL.revokeObjectURL(objectUrl);
+    }).catch((error) => {
+      if (!active) return;
+      const detail = error instanceof Error && /^drive_stream_(ticket_http_\d{3}|url_missing)$/.test(error.message)
+        ? error.message : "drive_fetch_error";
+      recover(detail);
+    });
     return () => {
       active = false;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [media.id, media.driveChecksum, device.screenId, device.token, onError]);
+  }, [media.id, media.driveChecksum, media.driveModifiedTime, device.screenId, device.token, attempt]);
   useEffect(() => {
     if (media.type !== "drive_video" || !url) return;
     let lastTime = -1;
@@ -1598,11 +1653,11 @@ function WebDriveStage({ media, duration, device, onEnd, onError }: { media: Man
       }
       if (stalledFor >= 22_000) {
         failed = true;
-        onErrorRef.current("drive_video_stalled");
+        recover("drive_video_stalled");
       }
     }, 5_000);
     return () => window.clearInterval(watchdog);
-  }, [media.type, url]);
+  }, [media.type, url, attempt]);
   const startVideo = () => {
     const video = videoRef.current;
     if (!video) return;
@@ -1634,8 +1689,23 @@ function WebDriveStage({ media, duration, device, onEnd, onError }: { media: Man
     }, 250);
   };
   if (!url) return <div className="player-loading"><Loader2 className="spin" /><small>Preparando {media.name}</small></div>;
-  if (media.type === "drive_video") return <video ref={videoRef} src={url} autoPlay muted={autoplayMuted} playsInline preload="auto" controls={false} disablePictureInPicture controlsList="nodownload noplaybackrate nofullscreen" onLoadedData={startVideo} onCanPlay={startVideo} onPlaying={handlePlaying} onEnded={onEnd} onError={() => onError("drive_video_error")} />;
+  if (media.type === "drive_video") return <video ref={videoRef} src={url} autoPlay muted={autoplayMuted} playsInline preload="auto" controls={false} disablePictureInPicture controlsList="nodownload noplaybackrate nofullscreen" onLoadedData={startVideo} onCanPlay={startVideo} onPlaying={handlePlaying} onEnded={onEnd} onError={() => recover("drive_video_error")} />;
   return <TimedStage seconds={duration} onEnd={onEnd}><img src={url} alt="" decoding="async" onError={() => onError("drive_image_error")} /></TimedStage>;
+}
+
+// Use the signed URL directly; the media engine owns byte-range requests.
+async function resolveDriveVideoUrl(media: ManifestItem["media"], device: Device, fresh: boolean) {
+  if (!fresh && "caches" in window) {
+    try {
+      const cache = await caches.open("pontoview-media-v1");
+      const cached = await cache.match(driveCacheRequest(media, device));
+      if (cached && cached.ok && String(cached.headers.get("content-type") || "").toLowerCase().startsWith("video/")) {
+        const blob = await cached.blob();
+        if (blob.size > 0) return URL.createObjectURL(blob);
+      }
+    } catch { /* cache is optional, not a requirement for playback */ }
+  }
+  return (await requestDriveStream(media, device)).streamUrl;
 }
 
 async function fetchDriveAsset(media: ManifestItem["media"], device: Device) {
