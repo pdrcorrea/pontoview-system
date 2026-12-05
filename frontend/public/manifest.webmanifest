@@ -14,16 +14,28 @@
   "theme_color": "#032a61",
   "icons": [
     {
+      "src": "/assets/telas-pwa-192-v2.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/telas-pwa-512-v2.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
       "src": "/assets/pv-telas-soft3d.svg?v=20261202",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "/assets/TelasIconAzul.png?v=20261115-pwa",
-      "sizes": "1254x1254",
-      "type": "image/png",
-      "purpose": "any"
+      "src": "/assets/telas-maskable-v2.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
     }
   ]
 }
