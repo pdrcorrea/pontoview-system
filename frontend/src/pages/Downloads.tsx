@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
-import { ArrowRight, Check, Download, ExternalLink, Globe2, Menu, MonitorDown, ShieldCheck, Smartphone, Tv, X } from "lucide-react";
+import { useEffect } from "react";
+import { Check, Download, ExternalLink, Globe2, MonitorDown, ShieldCheck, Smartphone, Tv } from "lucide-react";
+import { PublicHeader } from "../components/PublicHeader";
 import { Link } from "react-router-dom";
 import "../home.css";
 import "../home-refinements.css";
@@ -13,63 +14,15 @@ const ANDROID_APK = "https://github.com/pdrcorrea/pontoview-system/releases/down
 const ANDROID_SHA256 = "https://github.com/pdrcorrea/pontoview-system/releases/download/android-v3.0.0-beta5/PontoView-Telas-v3.0.0-beta5.sha256";
 
 export function DownloadsPage() {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-  useEffect(() => {
-    const updateHeader = () => setScrolled(window.scrollY > 36);
-    updateHeader();
-    window.addEventListener("scroll", updateHeader, { passive: true });
-    return () => window.removeEventListener("scroll", updateHeader);
-  }, []);
   useEffect(() => {
     const previousTitle = document.title;
     document.title = "Baixar PontoView Player | PontoView telas.";
     return () => { document.title = previousTitle; };
   }, []);
-  useEffect(() => {
-    const onEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setMenuOpen(false); };
-    window.addEventListener("keydown", onEscape);
-    return () => window.removeEventListener("keydown", onEscape);
-  }, []);
 
   return (
     <div className="pv-home pv-downloads">
-      <header className={`pv-home-header${scrolled ? " is-compact" : ""}`}>
-        <Link className="pv-home-brand" to="/" aria-label="PontoView telas. — página inicial">
-          <span className="pv-home-brandmark">
-            <img className="pv-home-brand-icon" src="/assets/IconeBranco.png" alt="" />
-          </span>
-          <span className="pv-home-brandname"><strong><b>Ponto</b><span>View</span></strong><small>telas.</small></span>
-        </Link>
-        <nav className="pv-home-nav" aria-label="Navegação principal">
-          <Link to="/">Início</Link>
-          <Link to="/#como-funciona">Como funciona</Link>
-          <Link to="/#recursos">Recursos</Link>
-          <Link to="/downloads" aria-current="page">Baixar player</Link>
-        </nav>
-        <div className="pv-home-header-actions">
-          <Link className="pv-home-header-login" to="/login">Entrar</Link>
-          <Link className="pv-home-header-cta" to="/cadastro">Criar conta <ArrowRight /></Link>
-        </div>
-        <button className="pv-home-menu-button" type="button" aria-label={menuOpen ? "Fechar menu" : "Abrir menu"} aria-expanded={menuOpen} onClick={() => setMenuOpen(value => !value)}>
-          {menuOpen ? <X/> : <Menu/>}
-        </button>
-      </header>
-      <div className={`pv-home-menu-overlay${menuOpen ? " open" : ""}`} aria-hidden={!menuOpen} onClick={() => setMenuOpen(false)}>
-        <div className="pv-home-menu-panel" onClick={event => event.stopPropagation()}>
-          <div className="pv-home-menu-head"><span>PontoView telas.</span><button type="button" onClick={() => setMenuOpen(false)} aria-label="Fechar menu"><X /></button></div>
-          <div className="pv-home-menu-actions">
-            <Link className="pv-home-menu-login" to="/login" onClick={() => setMenuOpen(false)}>Entrar</Link>
-            <Link className="pv-home-menu-primary" to="/cadastro" onClick={() => setMenuOpen(false)}>Criar conta <ArrowRight /></Link>
-          </div>
-          <div className="pv-home-menu-grid">
-            <Link to="/" onClick={() => setMenuOpen(false)}><strong>Página inicial</strong><span>Conheça o PontoView telas.</span></Link>
-            <Link to="/downloads" onClick={() => setMenuOpen(false)}><strong>Baixar player</strong><span>Windows, Android TV e navegador</span></Link>
-            <a href="https://pontoview.com.br/legal/" onClick={() => setMenuOpen(false)}><strong>Privacidade e segurança</strong><span>Dados, termos e transparência</span></a>
-            <a href="https://pontoview.com.br/suporte/" onClick={() => setMenuOpen(false)}><strong>Suporte</strong><span>Precisa de ajuda?</span></a>
-          </div>
-        </div>
-      </div>
+      <PublicHeader />
 
       <main className="pv-downloads-content">
         <section className="pv-downloads-intro" aria-labelledby="downloads-title">

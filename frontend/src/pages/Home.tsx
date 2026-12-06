@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -16,7 +16,6 @@ import {
   TrendingUp,
   Images,
   LayoutDashboard,
-  Menu,
   MonitorPlay,
   Play,
   RefreshCw,
@@ -24,9 +23,9 @@ import {
   SlidersHorizontal,
   Sparkles,
   Unplug,
-  X,
   Youtube,
 } from "lucide-react";
+import { PublicHeader } from "../components/PublicHeader";
 import { useAuth } from "../auth/AuthProvider";
 import "../home.css";
 import "../home-refinements.css";
@@ -57,16 +56,6 @@ const useCases = [
 
 export function HomePage() {
   const { user } = useAuth();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-
-  useEffect(() => {
-    const updateHeader = () => setScrolled(window.scrollY > 110);
-    updateHeader();
-    window.addEventListener("scroll", updateHeader, { passive: true });
-    return () => window.removeEventListener("scroll", updateHeader);
-  }, []);
-
   useEffect(() => {
     const previousTitle = document.title;
     document.title = "PontoView telas. | Comunicação em TVs";
@@ -75,106 +64,12 @@ export function HomePage() {
     };
   }, []);
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMenuOpen(false);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
 
   const primaryTarget = user ? "/dashboard" : "/cadastro";
-  const primaryLabel = user ? "Abrir meu painel" : "Criar conta";
 
   return (
     <div className="pv-home">
-      <header className={`pv-home-header${scrolled || menuOpen ? " is-compact" : ""}`}>
-        <Link className="pv-home-brand" to="/" aria-label="PontoView telas.">
-          <span className="pv-header-product">telas.</span>
-          <span className="pv-header-institutional">
-            <img className="pv-header-symbol pv-header-symbol-light" src="/assets/IconeBranco.png" alt="" />
-            <img className="pv-header-symbol pv-header-symbol-dark" src="/assets/IconeAzul.png" alt="" />
-            <span className="pv-header-wordmark"><b>Ponto</b>View</span>
-          </span>
-        </Link>
-
-        <nav className="pv-home-nav" aria-label="Navegação principal">
-          <a href="#como-funciona">Como funciona</a>
-          <a href="#recursos">Recursos</a>
-          <a href="#aplicacoes">Aplicações</a>
-          <Link to="/downloads">Baixar player</Link>
-        </nav>
-
-        <div className="pv-home-header-actions">
-          {!user && (
-            <Link className="pv-home-header-login" to="/login">
-              Entrar
-            </Link>
-          )}
-          <Link className="pv-home-header-cta" to={primaryTarget}>
-            {primaryLabel}
-            <ArrowRight />
-          </Link>
-        </div>
-
-        <button
-          className="pv-home-menu-button"
-          type="button"
-          aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}
-          aria-expanded={menuOpen}
-          aria-controls="pv-telas-public-menu"
-          onClick={() => setMenuOpen((current) => !current)}
-        >
-          {menuOpen ? <X /> : <Menu />}
-        </button>
-      </header>
-
-      <div
-        className={`pv-home-menu-overlay${menuOpen ? " open" : ""}`}
-        aria-hidden={!menuOpen}
-        onClick={() => setMenuOpen(false)}
-      >
-        <div className="pv-home-menu-panel" id="pv-telas-public-menu" onClick={(event) => event.stopPropagation()}>
-          <div className="pv-home-menu-head">
-            <span>PontoView telas.</span>
-            <button type="button" aria-label="Fechar menu" onClick={() => setMenuOpen(false)}><X /></button>
-          </div>
-          <div className="pv-home-menu-actions">
-            <Link className="pv-home-menu-login" to="/downloads" onClick={() => setMenuOpen(false)}>Baixar o player</Link>
-            {!user && (
-              <Link className="pv-home-menu-login" to="/login" onClick={() => setMenuOpen(false)}>
-                Entrar
-              </Link>
-            )}
-            <Link className="pv-home-menu-primary" to={primaryTarget} onClick={() => setMenuOpen(false)}>
-              {primaryLabel}
-              <ArrowRight />
-            </Link>
-          </div>
-          <div className="pv-home-menu-grid">
-            <a href="https://pontoview.com.br" onClick={() => setMenuOpen(false)}>
-              <strong>Ecossistema PontoView</strong>
-              <span>Conhecer os demais produtos</span>
-            </a>
-            <a href="https://pontoview.com.br/legal/" onClick={() => setMenuOpen(false)}>
-              <strong>Privacidade e segurança</strong>
-              <span>Dados, termos e transparência</span>
-            </a>
-            <a href="#como-funciona" onClick={() => setMenuOpen(false)}>
-              <strong>Como funciona</strong>
-              <span>Entender o fluxo da plataforma</span>
-            </a>
-            <a href="#recursos" onClick={() => setMenuOpen(false)}>
-              <strong>Recursos</strong>
-              <span>Conhecer as principais ferramentas</span>
-            </a>
-            <a href="#aplicacoes" onClick={() => setMenuOpen(false)}>
-              <strong>Aplicações</strong>
-              <span>Onde utilizar o telas.</span>
-            </a>
-          </div>
-        </div>
-      </div>
+      <PublicHeader home signedIn={Boolean(user)} />
 
       <main>
         <section className="pv-home-hero">

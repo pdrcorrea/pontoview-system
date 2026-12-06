@@ -278,3 +278,6 @@
 @media(prefers-reduced-motion:reduce){
  .pv-home .pv-home-header,.pv-home .pv-home-header *{transition:none!important;animation:none!important}
 }
+
+/* Shared public header: active downloads link remains legible in both states. */
+.pv-home.pv-downloads .pv-home-header.is-compact .pv-home-nav a[aria-current="page"]{color:#073f85!important;background:#edf6fb!important}
