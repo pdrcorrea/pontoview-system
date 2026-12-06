@@ -220,3 +220,61 @@
   .pv-home .pv-home-header .pv-header-product{font-size:23px}
   .pv-home .pv-home-header .pv-header-wordmark{font-size:12px}
 }
+
+/* Responsive header geometry from portal home-2026.css; product-specific actions remain accessible. */
+.pv-home .pv-home-header{
+  box-sizing:border-box;
+  gap:22px!important;
+  padding:0 8px!important;
+  transition:top .28s ease,width .28s ease,height .28s ease,padding .28s ease,background .28s ease,box-shadow .28s ease,border-color .28s ease,backdrop-filter .28s ease!important;
+}
+.pv-home .pv-home-header.is-compact{
+  top:9px!important;width:min(1100px,calc(100% - 48px))!important;
+  height:59px!important;padding:0 15px 0 21px!important;
+}
+.pv-home .pv-home-header .pv-home-brand{margin-right:0!important;min-width:0}
+.pv-home .pv-home-header .pv-home-nav{margin-left:auto!important;gap:3px}
+.pv-home .pv-home-header .pv-home-nav a{white-space:nowrap;font-family:"Nunito Sans",Arial,sans-serif;font-weight:750}
+.pv-home .pv-home-header .pv-home-header-actions{flex-shrink:0}
+.pv-home .pv-home-header .pv-home-menu-button{flex-shrink:0}
+.pv-home .pv-home-menu-panel{top:77px!important;right:max(24px,calc((100vw - 1100px)/2))!important;border-radius:21px!important;padding:14px!important;max-height:min(72dvh,660px)!important}
+.pv-home .pv-home-menu-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pv-home .pv-home-menu-grid a{min-height:52px;padding:10px 12px;border-radius:12px}
+@media(min-width:761px) and (max-width:1080px){
+ .pv-home .pv-home-header{gap:12px!important}
+ .pv-home .pv-home-header .pv-home-nav{display:flex!important;gap:0!important}
+ .pv-home .pv-home-header .pv-home-nav a{padding:9px!important;font-size:12px!important}
+ .pv-home .pv-home-header .pv-home-header-actions{display:none!important}
+ .pv-home .pv-home-header .pv-home-menu-button{margin-left:0}
+}
+@media(max-width:760px){
+ .pv-home .pv-home-header:not(.is-compact){
+   top:7px!important;width:calc(100% - 32px)!important;height:54px!important;
+   padding:0 2px!important;
+ }
+ .pv-home .pv-home-header.is-compact{
+   top:7px!important;width:calc(100% - 28px)!important;height:54px!important;
+   padding:0 9px 0 13px!important;border-radius:18px!important;
+ }
+ .pv-home .pv-home-header{gap:8px!important}
+ .pv-home .pv-home-header .pv-home-nav,.pv-home .pv-home-header .pv-home-header-actions{display:none!important}
+ .pv-home .pv-home-header .pv-home-menu-button{width:42px;height:42px;border-radius:13px;margin-left:auto}
+ .pv-home .pv-home-header:not(.is-compact) .pv-home-menu-button{background:rgba(5,43,114,.16);border-color:rgba(255,255,255,.45)}
+ .pv-home .pv-home-header .pv-header-product{font-size:25px}
+ .pv-home .pv-home-header .pv-header-symbol{width:23px;height:23px}
+ .pv-home .pv-home-menu-panel{top:70px!important;left:14px!important;right:14px!important;width:auto!important;padding:11px!important;max-height:min(67dvh,540px)!important}
+ .pv-home .pv-home-menu-grid a{min-height:47px}
+ .pv-home .pv-home-menu-actions{grid-template-columns:1fr}
+ .pv-home .pv-home-hero{padding-top:99px!important}
+}
+@media(max-width:390px){
+ .pv-home .pv-home-menu-grid{grid-template-columns:1fr}
+}
+@media(max-width:340px){
+ .pv-home .pv-home-header .pv-header-product{font-size:22px}
+ .pv-home .pv-home-header .pv-header-wordmark{font-size:12px}
+ .pv-home .pv-home-header .pv-header-symbol{width:19px;height:19px}
+}
+@media(prefers-reduced-motion:reduce){
+ .pv-home .pv-home-header,.pv-home .pv-home-header *{transition:none!important;animation:none!important}
+}

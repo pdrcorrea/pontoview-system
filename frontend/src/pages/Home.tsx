@@ -61,7 +61,7 @@ export function HomePage() {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    const updateHeader = () => setScrolled(window.scrollY > 36);
+    const updateHeader = () => setScrolled(window.scrollY > 110);
     updateHeader();
     window.addEventListener("scroll", updateHeader, { passive: true });
     return () => window.removeEventListener("scroll", updateHeader);
@@ -88,7 +88,7 @@ export function HomePage() {
 
   return (
     <div className="pv-home">
-      <header className={`pv-home-header${scrolled ? " is-compact" : ""}`}>
+      <header className={`pv-home-header${scrolled || menuOpen ? " is-compact" : ""}`}>
         <Link className="pv-home-brand" to="/" aria-label="PontoView telas.">
           <span className="pv-header-product">telas.</span>
           <span className="pv-header-institutional">
@@ -122,6 +122,7 @@ export function HomePage() {
           type="button"
           aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}
           aria-expanded={menuOpen}
+          aria-controls="pv-telas-public-menu"
           onClick={() => setMenuOpen((current) => !current)}
         >
           {menuOpen ? <X /> : <Menu />}
@@ -133,7 +134,7 @@ export function HomePage() {
         aria-hidden={!menuOpen}
         onClick={() => setMenuOpen(false)}
       >
-        <div className="pv-home-menu-panel" onClick={(event) => event.stopPropagation()}>
+        <div className="pv-home-menu-panel" id="pv-telas-public-menu" onClick={(event) => event.stopPropagation()}>
           <div className="pv-home-menu-head">
             <span>PontoView telas.</span>
             <button type="button" aria-label="Fechar menu" onClick={() => setMenuOpen(false)}><X /></button>
@@ -166,6 +167,10 @@ export function HomePage() {
             <a href="#recursos" onClick={() => setMenuOpen(false)}>
               <strong>Recursos</strong>
               <span>Conhecer as principais ferramentas</span>
+            </a>
+            <a href="#aplicacoes" onClick={() => setMenuOpen(false)}>
+              <strong>Aplicações</strong>
+              <span>Onde utilizar o telas.</span>
             </a>
           </div>
         </div>
