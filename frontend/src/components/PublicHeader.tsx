@@ -76,7 +76,7 @@ export function PublicHeader({ home = false, signedIn = false }: { home?: boolea
           <div className="pv-home-menu-actions">
             <Link className="pv-home-menu-login" to="/downloads" onClick={() => setMenuOpen(false)}>Baixar o player</Link>
             {!user && (
-              <Link className="pv-home-menu-login" to="/login" onClick={() => setMenuOpen(false)}>
+              <Link className="pv-home-menu-login" to={loginUrl} onClick={() => setMenuOpen(false)}>
                 Entrar
               </Link>
             )}
