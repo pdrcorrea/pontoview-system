@@ -164,3 +164,59 @@
    width:auto!important;max-height:calc(100dvh - 96px)!important;
  }
 }
+
+/* Product-first public header. Keep the existing scroll state and navigation. */
+.pv-home .pv-home-header .pv-home-brand{
+  display:inline-flex!important;align-items:center!important;gap:10px!important;
+  color:#fff!important;white-space:nowrap;flex-shrink:0;
+}
+.pv-home .pv-home-header .pv-header-product{
+  font:800 28px/1 "Nunito Sans",Arial,sans-serif;
+  letter-spacing:-.055em;
+}
+.pv-home .pv-home-header .pv-header-institutional{
+  display:inline-flex;align-items:center;gap:5px;
+  border-left:1px solid rgba(255,255,255,.38);padding-left:10px;
+}
+.pv-home .pv-home-header .pv-header-symbol{
+  width:23px;height:23px;object-fit:contain;flex:none;
+}
+.pv-home .pv-home-header .pv-header-symbol-dark{display:none}
+.pv-home .pv-home-header .pv-header-wordmark{
+  font:400 15px/1 "Nunito Sans",Arial,sans-serif;letter-spacing:-.035em;
+}
+.pv-home .pv-home-header .pv-header-wordmark b{font-weight:800}
+.pv-home .pv-home-header.is-compact{
+  background:rgba(255,255,255,.96)!important;
+  border-color:#dce7f3!important;
+  box-shadow:0 10px 30px rgba(9,46,112,.15)!important;
+}
+.pv-home .pv-home-header.is-compact .pv-home-brand{color:#092e70!important}
+.pv-home .pv-home-header.is-compact .pv-header-institutional{border-color:#dce7f3}
+.pv-home .pv-home-header.is-compact .pv-header-symbol-light{display:none}
+.pv-home .pv-home-header.is-compact .pv-header-symbol-dark{display:block}
+.pv-home .pv-home-header.is-compact .pv-home-nav a,
+.pv-home .pv-home-header.is-compact .pv-home-header-login{color:#38526a!important}
+.pv-home .pv-home-header.is-compact .pv-home-nav a:hover,
+.pv-home .pv-home-header.is-compact .pv-home-header-login:hover{
+  color:#073f85!important;background:#edf6fb!important;
+}
+.pv-home .pv-home-header.is-compact .pv-home-header-cta{
+  color:#fff!important;background:#0757be!important;
+}
+.pv-home .pv-home-header.is-compact .pv-home-header-cta:hover{background:#052b72!important}
+.pv-home .pv-home-header.is-compact .pv-home-menu-button{
+  background:#0757be!important;color:#fff!important;border-color:transparent!important;
+}
+@media(max-width:760px){
+  .pv-home .pv-home-header .pv-home-brand{gap:8px!important}
+  .pv-home .pv-home-header .pv-header-product{font-size:25px}
+  .pv-home .pv-home-header .pv-header-institutional{padding-left:8px;gap:4px}
+  .pv-home .pv-home-header .pv-header-symbol{width:20px;height:20px}
+  .pv-home .pv-home-header .pv-header-wordmark{font-size:13px}
+  .pv-home .pv-home-header .pv-home-menu-button{width:42px;height:42px}
+}
+@media(max-width:340px){
+  .pv-home .pv-home-header .pv-header-product{font-size:23px}
+  .pv-home .pv-home-header .pv-header-wordmark{font-size:12px}
+}
