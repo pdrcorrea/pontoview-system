@@ -147,9 +147,12 @@ export function AppShell() {
     <div className={`shell ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}>
       <aside id="main-sidebar" className={`sidebar ${sidebarCollapsed ? "collapsed" : ""}`}>
         <div className="telas-sidebar-brand" aria-label="PontoView telas.">
-          <img className="telas-sidebar-brand-icon" src="/assets/pv-telas-soft3d.svg" alt="" />
-          <span className="telas-sidebar-brand-wordmark"><strong>Ponto</strong>View</span>
           <span className="telas-sidebar-brand-product">telas.</span>
+          <div className="telas-sidebar-institutional">
+            <img src="/assets/IconeBranco.png" alt="" />
+            <span className="telas-sidebar-brand-wordmark"><strong>Ponto</strong>View</span>
+          </div>
+          <img className="telas-sidebar-brand-icon" src="/assets/pv-telas-soft3d.svg" alt="" />
         </div>
 
         <nav>{links(primary)}</nav>

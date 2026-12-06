@@ -902,3 +902,66 @@
   .mobile-more-overlay .mobile-more-backdrop,
   .mobile-more-overlay .mobile-more-sheet { animation-duration: .01ms !important; }
 }
+
+/* Approved telas. sidebar: product-first branding and high-contrast selection. */
+.shell .sidebar .telas-sidebar-brand {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  height: auto;
+  min-height: 0;
+  padding: 8px 10px 20px;
+  margin-bottom: 18px;
+  gap: 10px;
+}
+.shell .sidebar .telas-sidebar-brand-product {
+  font-family: "Nunito Sans", Arial, sans-serif;
+  font-size: 44px;
+  font-weight: 800;
+  letter-spacing: -.055em;
+  line-height: 1;
+  color: #fff;
+}
+.shell .sidebar .telas-sidebar-institutional {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.shell .sidebar .telas-sidebar-institutional img {
+  display: block;
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+.shell .sidebar .telas-sidebar-brand-wordmark {
+  font-size: 18px;
+  font-weight: 400;
+}
+.shell .sidebar .telas-sidebar-brand-icon { display: none; }
+.shell .sidebar nav a.active,
+.shell .sidebar nav a.active:hover,
+.shell .sidebar .sidebar-utility-link.active {
+  background: #fff;
+  color: #123760;
+  box-shadow: 0 5px 16px rgba(4,24,52,.15);
+}
+.shell .sidebar nav a.active svg,
+.shell .sidebar .sidebar-utility-link.active svg { color: #0a75c9; }
+.shell .sidebar.collapsed .telas-sidebar-brand {
+  align-items: center;
+  padding: 0 0 16px;
+  min-height: 62px;
+  gap: 0;
+}
+.shell .sidebar.collapsed .telas-sidebar-institutional { display: none; }
+.shell .sidebar.collapsed .telas-sidebar-brand-icon { display: block; }
+@media (min-width: 651px) and (max-width: 950px) {
+  .shell .sidebar .telas-sidebar-brand {
+    align-items: center;
+    padding: 0 0 16px;
+    min-height: 62px;
+    gap: 0;
+  }
+  .shell .sidebar .telas-sidebar-institutional { display: none; }
+  .shell .sidebar .telas-sidebar-brand-icon { display: block; }
+}
