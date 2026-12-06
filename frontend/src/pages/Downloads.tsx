@@ -1,3 +1,4 @@
+import PublicFooter from "../components/PublicFooter";
 import { useEffect } from "react";
 import { Check, Download, ExternalLink, Globe2, MonitorDown, ShieldCheck, Smartphone, Tv } from "lucide-react";
 import { PublicHeader } from "../components/PublicHeader";
@@ -97,18 +98,7 @@ export function DownloadsPage() {
         </div>
       </main>
 
-      <footer className="pv-home-footer">
-        <Link className="pv-home-brand pv-home-footer-brand" to="/">
-          <span className="pv-home-brandmark"><img className="pv-home-brand-icon" src="/assets/pv-telas-soft3d.svg" alt="" /></span>
-          <span className="pv-home-brandname"><strong>PontoView</strong><small>telas.</small></span>
-        </Link>
-        <p>PontoView telas. · um produto PontoView</p>
-        <nav aria-label="Links institucionais">
-          <a href="https://pontoview.com.br">Ecossistema</a>
-          <a href="https://pontoview.com.br/legal/privacidade/">Privacidade</a>
-          <a href="https://pontoview.com.br/suporte/">Suporte</a>
-        </nav>
-      </footer>
+      <PublicFooter />
     </div>
   );
 }

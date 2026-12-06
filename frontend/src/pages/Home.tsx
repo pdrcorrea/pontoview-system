@@ -1,3 +1,4 @@
+import PublicFooter from "../components/PublicFooter";
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -284,20 +285,7 @@ export function HomePage() {
         </section>
       </main>
 
-      <footer className="pv-home-footer">
-        <Link className="pv-home-brand pv-home-footer-brand" to="/">
-          <span className="pv-home-brandmark">
-            <img className="pv-home-brand-icon" src="/assets/pv-telas-soft3d.svg" alt="" />
-          </span>
-          <span className="pv-home-brandname"><strong>PontoView</strong><small>telas.</small></span>
-        </Link>
-        <p>PontoView telas. · um produto PontoView</p>
-        <nav aria-label="Links institucionais">
-          <a href="https://pontoview.com.br">Ecossistema</a>
-          <a href="https://pontoview.com.br/legal/privacidade/">Privacidade</a>
-          <Link to="/login">Entrar</Link>
-        </nav>
-      </footer>
+      <PublicFooter />
     </div>
   );
 }
