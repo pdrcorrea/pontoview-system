@@ -7,6 +7,9 @@ type TurnstileApi = {
     theme: "auto";
     size: "flexible" | "compact";
     appearance: "always";
+    retry: "auto";
+    "refresh-expired": "auto";
+    "refresh-timeout": "auto";
     callback: (token: string) => void;
     "expired-callback": () => void;
     "error-callback": (code: string) => void;
@@ -68,38 +71,41 @@ export function AuthTurnstile({ onToken, resetKey }: {
     if (!turnstileEnabled) return;
     let disposed = false;
     let widgetId: string | undefined;
-    let timer: number | undefined;
     setStatus("loading");
     onTokenRef.current(null);
     const fail = () => {
       if (disposed) return;
-      window.clearTimeout(timer);
       onTokenRef.current(null);
       setStatus("error");
+    };
+    const refresh = () => {
+      if (disposed) return;
+      onTokenRef.current(null);
+      setStatus("verifying");
     };
     loadTurnstile().then(() => {
       if (disposed || !containerRef.current || !window.turnstile) return;
       setStatus("verifying");
-      timer = window.setTimeout(fail, 25000);
       widgetId = window.turnstile.render(containerRef.current, {
         sitekey: turnstileSiteKey,
         theme: "auto",
         size: containerRef.current.clientWidth < 300 ? "compact" : "flexible",
         appearance: "always",
+        retry: "auto",
+        "refresh-expired": "auto",
+        "refresh-timeout": "auto",
         callback: (token) => {
           if (disposed) return;
-          window.clearTimeout(timer);
-          onTokenRef.current(token);
+              onTokenRef.current(token);
           setStatus("verified");
         },
-        "expired-callback": fail,
-        "error-callback": fail,
-        "timeout-callback": fail,
+        "expired-callback": refresh,
+        "error-callback": (code) => { console.warn("Turnstile verification:", code); fail(); },
+        "timeout-callback": refresh,
       });
     }).catch(fail);
     return () => {
       disposed = true;
-      window.clearTimeout(timer);
       if (widgetId) window.turnstile?.remove(widgetId);
     };
   }, [resetKey, attempt]);
@@ -107,7 +113,7 @@ export function AuthTurnstile({ onToken, resetKey }: {
   if (!turnstileEnabled) return null;
   return (
     <div aria-label="Verificação de segurança" style={{ minWidth: 0, width: "100%", display: "grid", gap: 6 }}>
-      <div ref={containerRef} style={{ minHeight: status === "error" ? 0 : 65, width: "100%" }} />
+      <div ref={containerRef} style={{ minHeight: 65, width: "100%" }} />
       {status === "loading" && <small role="status">Carregando verificação de segurança…</small>}
       {status === "verifying" && <small role="status">Conclua a verificação de segurança.</small>}
       {status === "error" && (
