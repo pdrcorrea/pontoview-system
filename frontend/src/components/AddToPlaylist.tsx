@@ -9,12 +9,13 @@ type PlaylistChoice = { playlist: Playlist; hasItem: boolean };
 
 type PlaylistMedia = Pick<Media, "id" | "name" | "type" | "duration_seconds">;
 
-export function AddToPlaylist({ media, mediaItems, organizationId, onClose, onSuccess }: {
+export function AddToPlaylist({ media, mediaItems, organizationId, onClose, onSuccess, allowDuration = false }: {
   media?: PlaylistMedia;
   mediaItems?: PlaylistMedia[];
   organizationId: string;
   onClose: () => void;
   onSuccess: (names: string[]) => void;
+  allowDuration?: boolean;
 }) {
   const files = mediaItems || (media ? [media] : []);
   const fileIds = files.map((file) => file.id);
@@ -25,6 +26,8 @@ export function AddToPlaylist({ media, mediaItems, organizationId, onClose, onSu
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [imageDuration, setImageDuration] = useState(15);
+  const customDuration = allowDuration && files.length === 1 && files[0].type === "webpage";
+  const [panelDuration, setPanelDuration] = useState(media?.duration_seconds || 120);
 
   useEffect(() => {
     let active = true;
@@ -73,7 +76,7 @@ export function AddToPlaylist({ media, mediaItems, organizationId, onClose, onSu
         const already = new Set((current.data || []).map((row) => row.media_id));
         const newFiles = files.filter((file) => !already.has(file.id));
         if (!newFiles.length) continue;
-        const items = [...(current.data || []).map((row) => ({ mediaId: row.media_id, durationSeconds: row.duration_seconds, settings: row.settings || {} })), ...newFiles.map((file) => ({ mediaId: file.id, durationSeconds: file.type === "drive_image" ? imageDuration : file.duration_seconds ?? (["webpage", "app", "message"].includes(file.type) ? 30 : null), settings: {} }))];
+        const items = [...(current.data || []).map((row) => ({ mediaId: row.media_id, durationSeconds: row.duration_seconds, settings: row.settings || {} })), ...newFiles.map((file) => ({ mediaId: file.id, durationSeconds: customDuration ? panelDuration : file.type === "drive_image" ? imageDuration : file.duration_seconds ?? (["webpage", "app", "message"].includes(file.type) ? 30 : null), settings: {} }))];
         const result = await supabase.rpc("replace_playlist_items", { p_playlist_id: id, p_items: items });
         if (result.error) throw result.error;
         completed.push(playlist.name);
@@ -91,6 +94,7 @@ export function AddToPlaylist({ media, mediaItems, organizationId, onClose, onSu
     <div className="playlist-quick-add">
       <p className="playlist-quick-name">{files.length === 1 ? files[0].name : `${files.length} conteúdos adicionados à biblioteca`}</p>
       {files.some((file) => file.type === "drive_image") && <label className="playlist-quick-duration">Tempo de exibição das imagens <select value={imageDuration} onChange={(event) => setImageDuration(Number(event.target.value))}><option value={5}>5 segundos</option><option value={10}>10 segundos</option><option value={15}>15 segundos</option><option value={30}>30 segundos</option><option value={60}>60 segundos</option></select></label>}
+      {customDuration && <label className="playlist-quick-duration">Tempo de exibição do ambiente <select value={panelDuration} onChange={event=>setPanelDuration(Number(event.target.value))}>{[30,60,120,300,600,900,1800].map(seconds=><option key={seconds} value={seconds}>{seconds<60?seconds+" segundos":seconds/60+" min"}</option>)}</select></label>}
       <label className="inline-search"><Search size={17} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar playlist" /></label>
       <FormMessage error={error} />
       {loading ? <p>Carregando playlists…</p> : choices.length === 0 ? <p>Nenhuma playlist cadastrada. Crie uma na página Playlists.</p> :

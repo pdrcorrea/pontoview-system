@@ -103,6 +103,7 @@ function mediaLabel(item: Media) {
     if (group === "commemorative") return "Data comemorativa";
     return "Campanha sazonal";
   }
+  if (item.metadata?.ambient_scene) return "Ambiente";
   if (isPanelMedia(item)) return "Painel PontoView";
   return typeLabel[item.type];
 }
@@ -548,6 +549,7 @@ export function ContentReorganizedPage() {
     <>
       <PageHead eyebrow="Biblioteca" title="Conteúdo" text="Google Drive, YouTube, páginas web, Painéis PontoView e comunicados em uma única biblioteca." action="Adicionar conteúdo" onAction={() => { setError(null); setModal(true); }} />
 
+      <Link to="/apps?tab=ambientes" className="btn secondary ambient-entry"><Sparkles size={17}/> Explorar ambientes</Link>
       <div className="toolbar content-toolbar">
         <div className="tabs">
           {([
@@ -597,6 +599,7 @@ export function ContentReorganizedPage() {
               <button className={source === id ? "source-card selected-source" : "source-card"} key={id} onClick={() => { setSource(id); setError(null); }}><Icon size={21} /><span>{label}</span></button>
             ))}
           </div>
+          <Link to="/apps?tab=ambientes" className="btn secondary ambient-entry"><Sparkles size={17}/> Explorar ambientes animados</Link>
           <FormMessage error={error} />
 
           {source === "drive" ? (

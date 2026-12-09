@@ -1,3 +1,4 @@
+import { AMBIENT_DOCUMENT, ambientSlugFromUrl } from "../ambientCatalog";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useParams } from "react-router-dom";
 import {
@@ -953,6 +954,8 @@ function MediaStage({ item, device, organization, cacheRevision, onEnd, onError 
   const media = item.media; const duration = item.durationSeconds || media.durationSeconds || 15;
   if (media.type === "youtube" && media.youtubeVideoId) return <YouTubeStage videoId={media.youtubeVideoId} options={media.youtubeOptions} duration={duration} onEnd={onEnd} onError={onError} />;
   if (media.type === "drive_image" || media.type === "drive_video") return <DriveStage media={media} duration={duration} device={device} onEnd={onEnd} onError={onError} />;
+  const ambientSlug = media.type === "webpage" ? ambientSlugFromUrl(media.pageUrl) : null;
+  if (ambientSlug) return <AmbientStage slug={ambientSlug} title={media.name} seconds={duration} onEnd={onEnd} onError={onError} />;
   if (media.type === "webpage" && media.pageUrl) return <WebpageStage url={cacheBustedUrl(media.pageUrl, cacheRevision)} title={media.name} seconds={duration} onEnd={onEnd} onError={onError} />;
   if (media.type === "message") return <TimedStage seconds={duration} onEnd={onEnd}><div className="message-stage"><small>COMUNICADO</small><h1>{String(media.messageContent?.title || media.name)}</h1><p>{String(media.messageContent?.body || "")}</p></div></TimedStage>;
   if (media.type === "app") return <TimedStage seconds={duration} onEnd={onEnd}><AppStage appKey={media.appKey} name={media.name} organization={organization} /></TimedStage>;
@@ -960,6 +963,45 @@ function MediaStage({ item, device, organization, cacheRevision, onEnd, onError 
 }
 
 function TimedStage({ seconds, onEnd, children }: { seconds: number; onEnd: () => void; children: React.ReactNode }) { useEffect(() => { const timer = window.setTimeout(onEnd, Math.max(1, seconds) * 1000); return () => window.clearTimeout(timer); }, [seconds, onEnd]); return <div className="timed-stage">{children}</div>; }
+
+// A única cena em execução usa o documento versionado, isolado do contexto do player.
+let ambientDocumentPromise: Promise<string> | null = null;
+function loadAmbientDocument() {
+  if (!ambientDocumentPromise) {
+    ambientDocumentPromise = (async () => {
+      const url = new URL(AMBIENT_DOCUMENT, window.location.origin).toString();
+      let cache: Cache | undefined;
+      try { if ("caches" in window) cache = await caches.open("pontoview-ambientes-v1"); } catch { /* cache opcional */ }
+      let response: Response | undefined;
+      try { response = await cache?.match(url); } catch { /* cache opcional */ }
+      if (response?.ok) {
+        const html = await response.text();
+        if (html.includes('data-scene=""') && html.includes("ambientScenes=Object.freeze")) return html;
+      }
+      const fresh = await fetch(url, { cache: "force-cache" });
+      if (!fresh.ok) throw new Error("ambient_document_unavailable");
+      const html = await fresh.clone().text();
+      if (!html.includes('data-scene=""') || !html.includes("ambientScenes=Object.freeze")) throw new Error("ambient_document_invalid");
+      try { await cache?.put(url, fresh); } catch { /* reprodução não depende do cache */ }
+      return html;
+    })().catch(error => { ambientDocumentPromise = null; throw error; });
+  }
+  return ambientDocumentPromise;
+}
+function AmbientStage({ slug, title, seconds, onEnd, onError }: { slug: string; title: string; seconds: number; onEnd: () => void; onError: (detail: string) => void }) {
+  const [doc, setDoc] = useState<string | null>(null);
+  const errorRef = useRef(onError);
+  errorRef.current = onError;
+  useEffect(() => {
+    let active = true;
+    setDoc(null);
+    void loadAmbientDocument().then(html => {
+      if (active) setDoc(html.replace('data-scene=""', 'data-scene="' + slug + '"'));
+    }).catch(() => { if (active) errorRef.current("ambient_load_error"); });
+    return () => { active = false; };
+  }, [slug]);
+  return <TimedStage seconds={seconds} onEnd={onEnd}>{doc && <iframe key={slug} srcDoc={doc} title={title} sandbox="allow-scripts" style={{width:"100%",height:"100%",border:0,display:"block",background:"#000"}}/>}</TimedStage>;
+}
 
 function WebpageStage({ url, title, seconds, onEnd, onError }: { url: string; title: string; seconds: number; onEnd: () => void; onError: (detail: string) => void }) {
   const frameRef = useRef<HTMLIFrameElement>(null);

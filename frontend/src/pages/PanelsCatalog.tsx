@@ -6,6 +6,7 @@ import {
   Search,
   Sparkles,
 } from "lucide-react";
+import { AmbientesCatalog } from "./AmbientesCatalog";
 import { useAuth } from "../auth/AuthProvider";
 import { AddToPlaylist } from "../components/AddToPlaylist";
 import { AsyncButton, FormMessage, PageHead } from "../components/ui";
@@ -20,10 +21,11 @@ import {
   type SeasonalContentGroup,
 } from "../seasonalCampaigns";
 
-type CatalogTab = "automatic" | SeasonalContentGroup;
+type CatalogTab = "automatic" | "ambientes" | SeasonalContentGroup;
 
 const tabs: Array<{ id: CatalogTab; label: string }> = [
   { id: "automatic", label: "Automáticos" },
+  { id: "ambientes", label: "Ambientes" },
   { id: "campaign", label: "Campanhas" },
   { id: "holiday", label: "Feriados" },
   { id: "commemorative", label: "Datas comemorativas" },
@@ -31,7 +33,7 @@ const tabs: Array<{ id: CatalogTab; label: string }> = [
 
 export function PanelsCatalogPage() {
   const { organization, user } = useAuth();
-  const [tab, setTab] = useState<CatalogTab>("automatic");
+  const [tab, setTab] = useState<CatalogTab>(() => new URLSearchParams(window.location.search).get("tab") === "ambientes" ? "ambientes" : "automatic");
   const [search, setSearch] = useState("");
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -191,7 +193,7 @@ export function PanelsCatalogPage() {
       <PageHead
         eyebrow="Conteúdo PontoView"
         title="Painéis PontoView"
-        text="Um catálogo único para painéis automáticos, campanhas, feriados e datas comemorativas."
+        text="Um catálogo único para painéis automáticos, ambientes, campanhas, feriados e datas comemorativas."
       />
 
       <div className="panel-catalog-toolbar">
@@ -199,7 +201,7 @@ export function PanelsCatalogPage() {
           {tabs.map((item) => {
             const count = item.id === "automatic"
               ? PANEL_CATALOG.length
-              : SEASONAL_CAMPAIGNS.filter((campaign) => campaign.group === item.id).length;
+              : item.id === "ambientes" ? 28 : SEASONAL_CAMPAIGNS.filter((campaign) => campaign.group === item.id).length;
             return (
               <button
                 type="button"
@@ -219,7 +221,7 @@ export function PanelsCatalogPage() {
 
       <FormMessage error={error} success={message} />
 
-      {tab === "automatic" ? (
+      {tab === "ambientes" ? <AmbientesCatalog search={search} /> : tab === "automatic" ? (
         <div className="pv-catalog-grid">
           {automatic.map((panel) => {
             const marker = `panel:${panel.key}`;
