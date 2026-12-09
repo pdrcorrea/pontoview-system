@@ -1,291 +1,95 @@
-import PublicFooter from "../components/PublicFooter";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  ArrowRight,
-  Check,
-  Cloud,
-  CloudSun,
-  Clock3,
-  Code2,
-  Clapperboard,
-  Image,
-  Lightbulb,
-  Megaphone,
-  Newspaper,
-  QrCode,
-  TrendingUp,
-  Images,
-  LayoutDashboard,
-  MonitorPlay,
-  Play,
-  RefreshCw,
-  ShieldCheck,
-  SlidersHorizontal,
-  Sparkles,
-  Unplug,
-  Youtube,
-} from "lucide-react";
+import { ArrowRight, Check, Cloud, CloudSun, Clock3, Code2, Clapperboard, Image, Lightbulb, Megaphone, Newspaper, QrCode, TrendingUp, LayoutDashboard, Monitor, Play, RefreshCw, ShieldCheck, SlidersHorizontal, Sparkles, Unplug, Youtube, Wallet, Heart, Store, Hospital, Coffee, Dumbbell, Building2, Globe2, CalendarClock, Sun } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { PublicHeader } from "../components/PublicHeader";
+import PublicFooter from "../components/PublicFooter";
 import { useAuth } from "../auth/AuthProvider";
 import "../home.css";
 import "../home-refinements.css";
+import "../home-commercial.css";
 
-const contentTypes = [
-  { icon: Image, label: "Imagens" },
-  { icon: Clapperboard, label: "Vídeos" },
-  { icon: Youtube, label: "YouTube" },
-  { icon: Cloud, label: "Google Drive" },
-  { icon: Newspaper, label: "Notícias" },
-  { icon: CloudSun, label: "Previsão do tempo" },
-  { icon: TrendingUp, label: "Economia" },
-  { icon: Clock3, label: "Relógio" },
-  { icon: Megaphone, label: "Campanhas" },
-  { icon: Lightbulb, label: "Curiosidades" },
-  { icon: Code2, label: "Páginas HTML" },
-  { icon: QrCode, label: "QR Code" },
-];
+const icons: Record<string, LucideIcon> = {arrow:ArrowRight,check:Check,cloud:Cloud,cloudsun:CloudSun,clock:Clock3,code:Code2,clapperboard:Clapperboard,image:Image,bulb:Lightbulb,megaphone:Megaphone,news:Newspaper,qr:QrCode,trend:TrendingUp,layout:LayoutDashboard,monitor:Monitor,play:Play,refresh:RefreshCw,shield:ShieldCheck,sliders:SlidersHorizontal,spark:Sparkles,plug:Unplug,youtube:Youtube,wallet:Wallet,heart:Heart,store:Store,hospital:Hospital,coffee:Coffee,gym:Dumbbell,building:Building2,globe:Globe2,calendar:CalendarClock,sun:Sun};
+function HomeIcon({name}:{name:string}) { const Icon=icons[name]; return Icon ? <Icon aria-hidden="true"/> : null; }
 
-const useCases = [
-  "Clínicas e recepções",
-  "Academias",
-  "Restaurantes e áreas de espera",
-  "Empresas e comunicação interna",
-  "Comércios e pontos de atendimento",
-  "Ambientes com TVs informativas",
-];
+const benefits=[['megaphone','Divulgue no momento da compra','Apresente ofertas, lançamentos e serviços enquanto o cliente está no estabelecimento.'],['wallet','Menos material impresso','Atualize preços e campanhas na TV sem precisar imprimir novos cartazes a cada mudança.'],['clock','Ganhe tempo na rotina','Programe conteúdos com antecedência e altere várias telas pela central.'],['heart','Cuide de quem está esperando','Exiba informações úteis, notícias e cenários animados nas áreas de recepção.'],['monitor','Aproveite os equipamentos','Use televisores e monitores compatíveis que já fazem parte da estrutura do seu negócio.'],['layout','Organize cada ponto de exibição','Mantenha programações diferentes para a recepção, o caixa ou outros setores.']];
+const features=[['layout','Conteúdos lado a lado','Exiba sua campanha junto com o relógio, a previsão do tempo ou uma faixa de notícias, aproveitando melhor a área da TV.'],['calendar','Horários de exibição','Alterne playlists ao longo do dia. Prepare a campanha da manhã e a programação da tarde com antecedência.'],['cloud','Arquivos que você já utiliza','Adicione conteúdos do Google Drive, vídeos do YouTube, imagens e páginas HTML à sua programação.'],['refresh','Painéis que se atualizam','Use notícias, previsão do tempo, relógios e outros painéis automáticos sem produzir novas artes diariamente.'],['spark','Cenários para áreas de espera','Utilize ambientes animados e conteúdos sazonais para mudar a atmosfera de recepções, cafés e outros espaços.'],['monitor','Acompanhe suas telas','Consulte o status dos dispositivos vinculados e organize a programação de cada tela pela central.']];
+const segments=[['store','Supermercados e lojas','Ofertas da semana, novidades, campanhas de produtos e avisos nos caixas.'],['hospital','Clínicas e hospitais','Orientações ao público, avisos institucionais, notícias e conteúdos para a espera.'],['coffee','Cafés, padarias e restaurantes','Cardápios digitais, produtos do dia, horários de atendimento e promoções.'],['gym','Academias','Grade de aulas, avisos aos alunos, campanhas e vídeos.'],['building','Empresas e escritórios','Comunicados internos, campanhas de segurança, eventos e informações das equipes.'],['monitor','Hotéis e recepções','Boas-vindas, serviços disponíveis, previsão do tempo e cenários animados.'],['store','Farmácias e serviços','Campanhas, orientações, produtos em destaque e horários de funcionamento.'],['globe','Escolas e instituições','Calendário de atividades, avisos, eventos e comunicados à comunidade.'],['heart','Salões e barbearias','Apresentação de serviços, informações sobre atendimento e conteúdos para a espera.']];
+const contents=[['image','Imagens'],['clapperboard','Vídeos'],['youtube','YouTube'],['cloud','Google Drive'],['news','Notícias'],['cloudsun','Previsão do tempo'],['trend','Economia'],['clock','Relógio'],['megaphone','Campanhas'],['bulb','Curiosidades'],['code','Páginas HTML'],['qr','QR Code']];
+const faqs=[['O telas. vende televisores ou é um sistema?','É uma plataforma de comunicação digital. Você gerencia os conteúdos pela web e utiliza um dispositivo compatível para exibir a programação na TV ou no monitor.'],['Como funciona a contratação?','A assinatura considera a quantidade de telas contratadas. Consulte as condições vigentes na plataforma antes de concluir a contratação.'],['Preciso comprar uma TV nova?','Não necessariamente. Você precisa de uma TV ou monitor e de um dispositivo compatível com o player, conectado à internet. Confira as opções na página de downloads.'],['Preciso ir até a TV para trocar o conteúdo?','Não. Depois de vincular o dispositivo e conectá-lo à internet, você pode atualizar a programação pela central na web.'],['Cada TV pode ter uma programação diferente?','Sim. Você pode organizar playlists e programações de acordo com o local e a finalidade de cada tela.'],['Posso usar imagens e vídeos que já tenho?','Sim. É possível utilizar arquivos compatíveis, conteúdos do Google Drive e vídeos do YouTube disponíveis para reprodução.'],['Consigo programar uma campanha para outro dia?','Sim. Os agendamentos permitem preparar conteúdos e horários de exibição antecipadamente.'],['Preciso criar todos os conteúdos do zero?','Não. O catálogo de painéis do telas. oferece conteúdos automáticos, sazonais e ambientes animados, além das mídias que você pode adicionar.'],['Posso começar com apenas uma tela?','Sim. A assinatura é calculada conforme a quantidade de telas contratadas. Você pode começar com uma e ampliar depois.'],['Quais dispositivos posso utilizar?','O player pode ser utilizado em dispositivos compatíveis, incluindo Android TV, TV Box, Windows e navegadores. Confira os requisitos na página de downloads.']];
 
+const descriptions=['Mostre cartazes digitais, fotos de produtos e avisos da sua empresa.','Inclua vídeos institucionais e campanhas na programação das TVs.','Adicione vídeos do YouTube disponíveis para reprodução.','Aproveite arquivos compatíveis já armazenados no seu Drive.','Intercale notícias com os conteúdos da sua empresa.','Mostre a previsão do tempo em áreas de espera e recepções.','Exiba as informações econômicas disponíveis no catálogo de painéis.','Mantenha data e horário visíveis durante a programação.','Divulgue ofertas, lançamentos e comunicados em suas telas.','Alterne conteúdos informativos com suas campanhas.','Adicione páginas HTML compatíveis com o player.','Apresente QR Codes para direcionar clientes a endereços e serviços.'];
+
+const demos={original:['PontoView telas.','Comunicado à equipe','Reunião de alinhamento · sexta-feira, às 9h'],offer:['OFERTAS DA SEMANA','Produtos em destaque','Consulte as condições no estabelecimento.'],info:['INFORMAÇÕES AO PÚBLICO','Bem-vindo!','Atendimento de segunda a sexta · 08h às 18h'],ambient:['PAINÉIS AMBIENTES','Um momento de tranquilidade.','']};
+
+const heroTitles=["Ofertas","Informativos","Ambientes"];
+function Cards({items}:{items:string[][]}) {return <>{items.map(([icon,title,description])=><article key={title}><div className="pv-home-feature-icon"><HomeIcon name={icon}/></div><h3>{title}</h3><p>{description}</p></article>)}</>;}
 export function HomePage() {
-  const { user } = useAuth();
-  useEffect(() => {
-    const previousTitle = document.title;
-    document.title = "PontoView telas. | Comunicação em TVs";
-    return () => {
-      document.title = previousTitle;
-    };
-  }, []);
-
-
-  const primaryTarget = user ? "/dashboard" : "/cadastro";
-
-  return (
-    <div className="pv-home">
-      <PublicHeader home signedIn={Boolean(user)} />
-
-      <main>
-        <section className="pv-home-hero">
-          <div className="pv-home-hero-copy">
-            <span className="pv-home-kicker">
-              <Sparkles /> PontoView telas. · um produto PontoView
-            </span>
-            <h1>Transforme TVs em canais de comunicação.</h1>
-            <p>
-              Crie playlists, conecte conteúdos do Google Drive, adicione vídeos do
-              YouTube e use painéis automáticos. Tudo organizado pela web para a
-              informação chegar à tela certa.
-            </p>
-
-            <div className="pv-home-hero-actions">
-              <Link className="pv-home-button" to={primaryTarget}>
-                {user ? "Abrir meu painel" : "Começar agora"}
-                <ArrowRight />
-              </Link>
-              <a className="pv-home-button pv-home-button-secondary" href="#como-funciona">
-                Ver como funciona
-              </a>
-            </div>
-
-            <div className="pv-home-proof" aria-label="Principais recursos">
-              <span><Check /> Google Drive</span>
-              <span><Check /> YouTube</span>
-              <span><Check /> Painéis automáticos</span>
-              <span><Check /> Programações</span>
-            </div>
+ const {user}=useAuth();
+ const primaryTarget=user?"/dashboard":"/cadastro";
+ const [resource,setResource]=useState(0);
+ const [demo,setDemo]=useState<keyof typeof demos>("original");
+ const [slide,setSlide]=useState(0);
+ const heroRef=useRef<HTMLDivElement>(null);
+ const mainRef=useRef<HTMLElement>(null);
+ useEffect(()=>{
+   const old=document.title;
+   document.title="telas. | Comunicação digital em TVs e monitores | PontoView";
+   return ()=>{document.title=old;};
+ },[]);
+ useEffect(()=>{
+   const node=heroRef.current;if(!node)return;
+   const motion=window.matchMedia("(prefers-reduced-motion: reduce)");
+   let visible=true;let timer:number|undefined;
+   const schedule=()=>{window.clearTimeout(timer);if(visible&&!document.hidden&&!motion.matches)timer=window.setTimeout(()=>{setSlide(value=>(value+1)%heroTitles.length);schedule();},8500);};
+   const observer=typeof IntersectionObserver!=="undefined"?new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;schedule();},{threshold:.2}):null;
+   observer?.observe(node);
+   const onMotion=()=>{if(motion.matches)setSlide(0);schedule();};
+   motion.addEventListener?.("change",onMotion);document.addEventListener("visibilitychange",schedule);schedule();
+   return ()=>{window.clearTimeout(timer);observer?.disconnect();motion.removeEventListener?.("change",onMotion);document.removeEventListener("visibilitychange",schedule);};
+ },[]);
+ useEffect(()=>{
+   const root=mainRef.current;if(!root)return;
+   const selector=".pv-home-button,.demo-choice,.pv-home-content-item,.pv-home-feature-grid article,.pv-home-steps article,.pv-home-value-strip article,.orbit-link";
+   const move=(e:PointerEvent)=>{if(e.pointerType!=="mouse"||!(e.target instanceof Element))return;const el=e.target.closest<HTMLElement>(selector);if(!el||!root.contains(el))return;const rect=el.getBoundingClientRect();el.style.setProperty("--x",e.clientX-rect.left+"px");el.style.setProperty("--y",e.clientY-rect.top+"px");el.style.setProperty("--mx",((e.clientX-rect.left)/rect.width)*100+"%");el.style.setProperty("--my",((e.clientY-rect.top)/rect.height)*100+"%");};
+   const leave=(e:PointerEvent)=>{if(!(e.target instanceof Element))return;const el=e.target.closest<HTMLElement>(selector);if(!el||!root.contains(el)||(e.relatedTarget instanceof Node&&el.contains(e.relatedTarget)))return;["--x","--y","--mx","--my"].forEach(v=>el.style.setProperty(v,"50%"));};
+   root.addEventListener("pointermove",move,{passive:true});root.addEventListener("pointerout",leave,{passive:true});
+   const observer=typeof IntersectionObserver!=="undefined"&&!matchMedia("(prefers-reduced-motion: reduce)").matches?new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add("reveal-shown");observer?.unobserve(entry.target);}}),{threshold:.08}):null;
+   if(observer){root.classList.add("motion-ready");root.querySelectorAll(".pv-home-section-head,.pv-home-feature-grid article,.pv-home-steps article,.pv-home-control-copy,.pv-home-screen-demo,.faq,.pv-home-final").forEach(el=>{if(el.getBoundingClientRect().top>innerHeight)observer.observe(el);});}
+   return ()=>{root.removeEventListener("pointermove",move);root.removeEventListener("pointerout",leave);observer?.disconnect();};
+ },[]);
+ return <div className="pv-home"><PublicHeader home signedIn={Boolean(user)}/><main id="top" className="pv-home-commercial" ref={mainRef}><section className="pv-home-hero"><div className="pv-home-hero-copy"><span className="pv-home-kicker"><HomeIcon name="spark" /> Mídia indoor e TV corporativa</span><h1>Transforme TVs em canais de comunicação.</h1><p>O telas. é uma plataforma para gerenciar remotamente o que aparece nas TVs e nos monitores do seu negócio. Exiba ofertas, avisos, vídeos e painéis informativos. Organize os conteúdos e os horários de cada tela pelo computador ou celular.</p><div className="pv-home-hero-actions"><Link className="pv-home-button" to={primaryTarget}>{user?"Abrir meu painel":"Começar agora"} <HomeIcon name="arrow" /></Link><a className="pv-home-button pv-home-button-secondary" href="#como-funciona">Ver como funciona</a></div><div className="pv-home-proof"><span><HomeIcon name="check" /> Google Drive</span><span><HomeIcon name="check" /> YouTube</span><span><HomeIcon name="check" /> Painéis automáticos</span><span><HomeIcon name="check" /> Programações</span></div></div><div className="pv-home-visual hero-product" id="heroProduct" ref={heroRef} aria-label="Demonstração de programação em uma TV">
+  <div className="hero-stage">
+    <div className="hero-orbit" aria-hidden="true"></div>
+    <div className="hero-device">
+      <div className="hero-tv-bezel">
+        <div className="hero-tv-display">
+          <div className={"hero-slide"+(slide===0?" is-active":"")} aria-hidden={slide!==0}>
+            <div className="hero-signage-main hero-cafe"><div className="hero-cafe-copy"><span>CAFÉ DA CASA</span><strong>Uma pausa<br>para o café.</strong><small>Conheça nosso combo da tarde.</small></div><svg className="hero-cup" viewBox="0 0 180 180" fill="none" aria-hidden="true"><ellipse cx="91" cy="150" rx="77" ry="16" fill="#51332a" opacity=".15"/><ellipse cx="85" cy="137" rx="70" ry="21" fill="#fff6e7"/><ellipse cx="85" cy="137" rx="58" ry="14" stroke="#ddc7ae" strokeWidth="2"/><path d="M136 67c33-9 39 29 5 37l-13 1" stroke="#fdf1df" strokeWidth="13"/><path d="M34 57h106l-7 56c-2 20-19 28-45 28s-46-10-49-28z" fill="#fdf1df"/><ellipse cx="87" cy="58" rx="53" ry="15" fill="#fff9ed"/><ellipse cx="87" cy="58" rx="45" ry="11" fill="#8b4d30"/><path d="M67 59c-13-10 9-10 20 1 11-11 33-11 20-1L87 66z" fill="#ead4ad"/><path d="M68 32q-11-11 0-23M91 31q-11-11 0-23M114 32q-11-11 0-23" stroke="#fff4df" strokeWidth="3" strokeLinecap="round" opacity=".72"/></svg></div>
+            <div className="hero-signage-side"><small>PREVISÃO DO TEMPO</small><HomeIcon name="sun" /><strong>28°</strong><span>Parcialmente nublado</span><div className="hero-signage-clock">15:30 <small>QUARTA-FEIRA</small></div></div>
+            <div className="hero-signage-ticker"><b>AVISOS</b><span>Consulte as ofertas disponíveis no balcão.</span></div>
           </div>
-
-          <div className="pv-home-visual" aria-label="Prévia do PontoView telas.">
-            <div className="pv-home-browser">
-              <div className="pv-home-browserbar">
-                <span className="pv-home-dots"><i /><i /><i /></span>
-                <span>telas.pontoview.com.br</span>
-              </div>
-              <div className="pv-home-app-preview">
-                <aside>
-                  <div className="pv-home-mini-brand">
-                    <img src="/assets/pv-telas-soft3d.svg" alt="" />
-                    <span>PontoView</span>
-                  </div>
-                  <i className="active" />
-                  <i />
-                  <i />
-                  <i />
-                  <i />
-                </aside>
-                <div className="pv-home-app-main">
-                  <div className="pv-home-app-top">
-                    <span>Visão geral</span>
-                    <b>Central de exibição</b>
-                  </div>
-                  <div className="pv-home-preview-stats">
-                    <span><small>Telas</small><strong>03</strong></span>
-                    <span><small>Playlists</small><strong>06</strong></span>
-                    <span><small>Conteúdos</small><strong>24</strong></span>
-                  </div>
-                  <div className="pv-home-preview-grid">
-                    <div className="pv-home-preview-tv">
-                      <div className="pv-home-tv-content">
-                        <span>INFORMAÇÃO EM TELA</span>
-                        <strong>Conteúdo organizado para ser visto.</strong>
-                        <small>Playlist Institucional</small>
-                      </div>
-                    </div>
-                    <div className="pv-home-playlist-card">
-                      <small>NO AR</small>
-                      <strong>Playlist Institucional</strong>
-                      <div><i /><span>Vídeo institucional</span></div>
-                      <div><i /><span>Painel automático</span></div>
-                      <div><i /><span>Conteúdo do Drive</span></div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="pv-home-floating-card pv-home-floating-drive">
-              <Cloud />
-              <span><small>CONTEÚDO</small><strong>Drive conectado</strong></span>
-              <Check />
-            </div>
-            <div className="pv-home-floating-card pv-home-floating-screen">
-              <MonitorPlay />
-              <span><small>TELA</small><strong>Online agora</strong></span>
-              <span className="pv-home-online-dot" />
-            </div>
+          <div className={"hero-slide"+(slide===1?" is-active":"")} aria-hidden={slide!==1}>
+            <div className="hero-signage-main hero-welcome"><span>INFORMAÇÕES AO PÚBLICO</span><strong>Seja bem-vindo!</strong><small>Confira nossos horários de atendimento.</small><div className="hero-hours"><HomeIcon name="clock" /><div><b>08h às 18h</b><small>Segunda a sexta-feira</small></div></div></div>
+            <div className="hero-signage-side"><small>INFORMAÇÕES</small><HomeIcon name="news" /><strong className="hero-info-side">Hoje</strong><span>Avisos e comunicados</span><div className="hero-signage-clock">15:30 <small>QUARTA-FEIRA</small></div></div>
+            <div className="hero-signage-ticker"><b>NOTÍCIAS</b><span>Conteúdos informativos ao longo do dia.</span></div>
           </div>
-        </section>
-
-        <section className="pv-home-strip pv-home-value-strip" aria-label="Proposta PontoView telas.">
-          <article>
-            <span className="pv-home-value-icon"><Unplug /></span>
-            <div><small>ATUALIZAÇÃO</small><strong>Menos pendrive.</strong></div>
-          </article>
-          <article>
-            <span className="pv-home-value-icon"><SlidersHorizontal /></span>
-            <div><small>GESTÃO</small><strong>Mais controle.</strong></div>
-          </article>
-          <article>
-            <span className="pv-home-value-icon"><RefreshCw /></span>
-            <div><small>ROTINA</small><strong>Comunicação que acompanha sua rotina.</strong></div>
-          </article>
-        </section>
-
-        <section className="pv-home-section" id="como-funciona">
-          <div className="pv-home-section-head">
-            <span>COMO FUNCIONA</span>
-            <h2>Da sua biblioteca para a TV, do seu jeito.</h2>
-            <p>
-              A plataforma organiza a operação em três etapas claras. Você
-              prepara a programação, conecta a tela e deixa o player fazer o resto.
-            </p>
+          <div className={"hero-slide hero-slide-ambient"+(slide===2?" is-active":"")} aria-hidden={slide!==2}>
+            <div className="hero-ambient-art" aria-hidden="true"><svg viewBox="0 0 640 300" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="heroSky" x2="0" y2="1"><stop stopColor="#123b6b"/><stop offset="1" stopColor="#b3e5e9"/></linearGradient><linearGradient id="heroWater" x2="0" y2="1"><stop stopColor="#5e9ba8"/><stop offset="1" stopColor="#0c3f63"/></linearGradient></defs><path fill="url(#heroSky)" d="M0 0h640v300H0z"/><circle cx="444" cy="77" r="31" fill="#f8e8b9" opacity=".88"/><path fill="#729bb1" d="M0 158 90 94 155 139 240 74 327 137 398 98 497 154 565 102 640 150V300H0z"/><path fill="#376980" d="M0 183 120 125 215 175 296 114 380 163 468 129 640 182V300H0z"/><path fill="#1b4d65" d="M0 195 84 161 190 192 275 156 360 194 475 158 640 191V300H0z"/><path fill="url(#heroWater)" d="M0 199h640v101H0z"/><g stroke="#d2f3eb" opacity=".34" strokeLinecap="round"><path d="M340 211h190M388 225h110M298 245h210M385 267h136M78 235h92M20 272h192"/></g></svg></div><div className="hero-ambient-label"><span>PAINÉIS AMBIENTES</span><strong>Um momento de tranquilidade.</strong></div>
           </div>
-
-          <div className="pv-home-steps">
-            <article>
-              <span className="pv-home-step-number">01</span>
-              <div className="pv-home-step-icon"><Images /></div>
-              <h3>Monte seu conteúdo</h3>
-              <p>Combine arquivos do Drive, YouTube, mensagens e painéis PontoView.</p>
-            </article>
-            <article>
-              <span className="pv-home-step-number">02</span>
-              <div className="pv-home-step-icon"><LayoutDashboard /></div>
-              <h3>Crie a programação</h3>
-              <p>Organize playlists, horários e o que cada tela precisa exibir.</p>
-            </article>
-            <article>
-              <span className="pv-home-step-number">03</span>
-              <div className="pv-home-step-icon"><Play /></div>
-              <h3>Coloque no ar</h3>
-              <p>Vincule a TV ao PontoView e mantenha a comunicação atualizada pela web.</p>
-            </article>
-          </div>
-        </section>
-
-        <section className="pv-home-section pv-home-content-section" id="recursos" aria-labelledby="pv-home-content-heading">
-          <div className="pv-home-section-head pv-home-section-head-left">
-            <span>CONTEÚDOS</span>
-            <h2 id="pv-home-content-heading">Tudo o que você precisa, na sua tela.</h2>
-            <p>De imagens e vídeos a painéis informativos que se atualizam automaticamente.</p>
-          </div>
-          <div className="pv-home-content-grid">
-            {contentTypes.map(({ icon: Icon, label }) => (
-              <div className="pv-home-content-item" key={label}>
-                <Icon aria-hidden="true" />
-                <span>{label}</span>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="pv-home-section pv-home-control-section">
-          <div className="pv-home-control-copy">
-            <span className="pv-home-section-label">PENSADO PARA OPERAÇÃO REAL</span>
-            <h2>A TV fica na parede. O controle fica com você.</h2>
-            <p>
-              Atualize a programação sem precisar ir até cada aparelho. O sistema
-              separa a gestão do conteúdo da reprodução para tornar a rotina
-              mais simples e previsível.
-            </p>
-            <div className="pv-home-control-list">
-              <span><ShieldCheck /> Conta e acesso organizados pelo ecossistema PontoView</span>
-              <span><Cloud /> Conteúdo conectado às fontes que você já utiliza</span>
-              <span><MonitorPlay /> Player dedicado para exibição contínua em TV</span>
-            </div>
-          </div>
-
-          <div className="pv-home-screen-demo">
-            <div className="pv-home-screen-frame">
-              <div className="pv-home-screen-content">
-                <span>PontoView telas.</span>
-                <strong>Bom conteúdo também precisa de uma boa tela.</strong>
-                <p>Informação clara, organizada e pronta para o ambiente.</p>
-              </div>
-            </div>
-            <div className="pv-home-screen-stand" />
-          </div>
-        </section>
-
-        <section className="pv-home-section" id="aplicacoes">
-          <div className="pv-home-section-head">
-            <span>ONDE USAR</span>
-            <h2>Quando existe uma TV e algo importante para comunicar.</h2>
-            <p>
-              O mesmo sistema pode atender diferentes rotinas sem obrigar sua empresa
-              a trabalhar como uma emissora de televisão.
-            </p>
-          </div>
-
-          <div className="pv-home-usecases">
-            {useCases.map((item) => (
-              <span key={item}><Check /> {item}</span>
-            ))}
-          </div>
-        </section>
-
-        <section className="pv-home-final">
-          <div>
-            <span>PontoView telas.</span>
-            <h2>Sua próxima atualização pode acontecer pela web, não por pendrive.</h2>
-            <p>Crie sua Conta PontoView e comece a organizar suas telas em um só lugar.</p>
-          </div>
-          <Link className="pv-home-button pv-home-button-light" to={primaryTarget}>
-            {user ? "Abrir meu painel" : "Começar agora"}
-            <ArrowRight />
-          </Link>
-        </section>
-      </main>
-
-      <PublicFooter />
+        </div>
+      </div><div className="hero-tv-chin"></div><div className="hero-tv-stand"></div>
     </div>
-  );
+    <div className="hero-phone" aria-label="Representação da gestão remota"><div className="hero-phone-camera"></div><div className="hero-phone-brand">telas.</div><div className="hero-phone-title">Minhas telas</div><div className="hero-phone-card"><HomeIcon name="monitor" /><div><b>Recepção</b><small><span></span> Conectada</small></div></div><div className="hero-phone-card hero-phone-playlist"><HomeIcon name="play" /><div><small>PLAYLIST</small><b>{heroTitles[slide]}</b></div></div><div className="hero-phone-bottom"><HomeIcon name="check" /> Gestão remota</div></div>
+  </div>
+  <p className="hero-caption">Exemplos ilustrativos de exibição e gerenciamento remoto.</p>
+</div></section>
+<section aria-label="Proposta PontoView telas." className="pv-home-value-strip"><article><span className="pv-home-value-icon"><HomeIcon name="plug" /></span><div><small>ATUALIZAÇÃO</small><strong>Menos pendrive.</strong></div></article><article><span className="pv-home-value-icon"><HomeIcon name="sliders" /></span><div><small>GESTÃO</small><strong>Mais controle.</strong></div></article><article><span className="pv-home-value-icon"><HomeIcon name="refresh" /></span><div><small>ROTINA</small><strong>Programação por horário.</strong></div></article></section>
+<section className="pv-home-section commercial-extra" id="beneficios"><div className="pv-home-section-head"><span>BENEFÍCIOS PARA O SEU NEGÓCIO</span><h2>O que muda quando sua comunicação é digital?</h2><p>Uma TV que já faz parte do seu estabelecimento pode ajudar a divulgar produtos, orientar clientes e reduzir tarefas repetitivas.</p></div><div className="pv-home-feature-grid" id="benefitGrid"><Cards items={benefits} /></div><div className="section-cta"><Link className="pv-home-button" to={primaryTarget}>{user?"Abrir meu painel":"Criar minha conta"} <HomeIcon name="arrow" /></Link><p>Assinatura de acordo com a quantidade de telas contratadas.</p></div></section>
+<section className="pv-home-section" id="como-funciona"><div className="pv-home-section-head"><span>COMO FUNCIONA</span><h2>Como publicar conteúdo nas suas TVs.</h2><p>Monte uma programação na central online e vincule um dispositivo de exibição compatível, conectado à internet. O player reproduz os conteúdos programados.</p></div><div className="pv-home-steps"><article><span className="pv-home-step-number">01</span><div className="pv-home-step-icon"><HomeIcon name="image" /></div><h3>Monte seu conteúdo</h3><p>Adicione suas imagens, vídeos, arquivos do Google Drive, YouTube, mensagens e painéis do catálogo.</p></article><article><span className="pv-home-step-number">02</span><div className="pv-home-step-icon"><HomeIcon name="layout" /></div><h3>Crie a programação</h3><p>Agrupe os conteúdos em playlists (listas de reprodução) e defina o que cada tela exibe em cada horário.</p></article><article><span className="pv-home-step-number">03</span><div className="pv-home-step-icon"><HomeIcon name="play" /></div><h3>Coloque no ar</h3><p>Abra o player em um dispositivo compatível, vincule-o à sua conta por QR Code e acompanhe a exibição pela central.</p></article></div><div className="requirements"><HomeIcon name="monitor" /><div><strong>O que você precisa para começar</strong><p>Uma TV ou monitor, um dispositivo compatível com o player, acesso à internet e uma Conta PontoView.</p></div><Link className="orbit-link" to="/downloads">Ver dispositivos compatíveis <HomeIcon name="arrow" /></Link></div></section>
+<section className="pv-home-section" id="recursos"><div className="pv-home-section-head pv-home-section-head-left"><span>CONTEÚDOS</span><h2>Tudo o que você precisa, na sua tela.</h2><p>De imagens e vídeos a painéis informativos que se atualizam automaticamente. Selecione um tipo de conteúdo para conhecer suas aplicações.</p></div><div className="pv-home-content-grid" id="contentGrid">{contents.map(([icon,label],index)=><button key={label} type="button" className="pv-home-content-item" aria-pressed={resource===index} aria-controls="resourceExplainer" onClick={()=>setResource(index)}><HomeIcon name={icon}/><span>{label}</span></button>)}</div><div aria-live="polite" className="resource-explainer" id="resourceExplainer"><div className="pv-home-feature-icon"><HomeIcon name={contents[resource][0]} /></div><div><strong>{contents[resource][1]}</strong><p>{descriptions[resource]}</p></div></div><div className="feature-notes" style={{position:"relative"}}><div className="pv-home-section-head pv-home-section-head-left details-heading"><span>RECURSOS DE PROGRAMAÇÃO</span><h2>Organize o conteúdo de cada tela.</h2><p>Escolha como, onde e quando cada conteúdo será exibido.</p></div><div className="pv-home-feature-grid" id="featureGrid"><Cards items={features} /></div></div></section>
+<section className="pv-home-section pv-home-control-section"><div className="pv-home-control-copy"><span className="pv-home-section-label">GERENCIAMENTO REMOTO</span><h2>A TV fica na parede. O controle fica com você.</h2><p>Troque uma oferta, publique um aviso ou ajuste os horários de exibição sem precisar ir até cada aparelho. Organize toda a programação pela mesma central.</p><div className="pv-home-control-list"><span><HomeIcon name="shield" /> Gerencie as telas da sua empresa pela Conta PontoView</span><span><HomeIcon name="cloud" /> Aproveite arquivos e vídeos que você já utiliza</span><span><HomeIcon name="monitor" /> Player de exibição para dispositivos compatíveis</span><span><HomeIcon name="qr" /> Vinculação de dispositivos por QR Code</span></div></div><div className="pv-home-screen-demo"><div className="pv-home-screen-frame"><div key={demo} className={"pv-home-screen-content demo-"+demo+" screen-swap"}><span>{demos[demo][0]}</span><strong>{demos[demo][1]}</strong><p>{demos[demo][2]}</p></div></div><div className="pv-home-screen-stand"></div><div className="demo-options"><p>Demonstração de conteúdo na TV · escolha um exemplo</p><div aria-label="Exemplos de exibição" className="demo-buttons" role="group"><button aria-pressed={demo==="original"} className="demo-choice" type="button" onClick={()=>setDemo("original")}>Institucional</button><button aria-pressed={demo==="offer"} className="demo-choice" type="button" onClick={()=>setDemo("offer")}>Ofertas</button><button aria-pressed={demo==="info"} className="demo-choice" type="button" onClick={()=>setDemo("info")}>Informativo</button><button aria-pressed={demo==="ambient"} className="demo-choice" type="button" onClick={()=>setDemo("ambient")}>Ambiente</button></div></div></div></section>
+<section className="pv-home-section" id="aplicacoes"><div className="pv-home-section-head"><span>ONDE USAR</span><h2>O que exibir em cada tipo de negócio.</h2><p>Veja exemplos de programação para diferentes tipos de estabelecimento.</p></div><div className="pv-home-feature-grid segment-grid" id="segmentGrid"><Cards items={segments} /></div><div className="section-cta"><Link className="pv-home-button" to={primaryTarget}>{user?"Abrir meu painel":"Começar agora"} <HomeIcon name="arrow" /></Link></div></section>
+<section className="pv-home-section commercial-extra" id="duvidas"><div className="pv-home-section-head"><span>PERGUNTAS FREQUENTES</span><h2>Antes de conectar sua primeira tela.</h2><p>Conheça os requisitos, as possibilidades de exibição e o modelo de contratação.</p></div><div className="faq" id="faq">{faqs.map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div></section>
+<section className="pv-home-final"><div><span>PontoView telas.</span><h2>Comece com a TV que você já tem.</h2><p>Crie sua Conta PontoView, prepare seus conteúdos e conecte um dispositivo compatível. Contrate as telas de acordo com a necessidade do seu negócio.</p></div><Link className="pv-home-button pv-home-button-light" to={primaryTarget}>{user?"Abrir meu painel":"Criar minha conta"} <HomeIcon name="arrow" /></Link></section></main><PublicFooter/></div>;
 }
