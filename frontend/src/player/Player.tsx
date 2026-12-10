@@ -312,6 +312,113 @@ type Device = { screenId: string; token: string };
 type ManifestItem = PlayerManifest["items"][number];
 type PlayerMessage = PlayerManifest["messages"][number];
 
+type ScreenWakeLockStatus = "active" | "requesting" | "retrying" | "hidden" | "standby" | "unsupported";
+
+function useScreenWakeLock(enabled: boolean) {
+  const status = useRef<ScreenWakeLockStatus>("requesting");
+  useEffect(() => {
+    if (!enabled) {
+      status.current = "standby";
+      return;
+    }
+    if (!window.isSecureContext || !navigator.wakeLock || typeof navigator.wakeLock.request !== "function") {
+      status.current = "unsupported";
+      return;
+    }
+
+    let disposed = false;
+    let pageActive = true;
+    let requesting = false;
+    let lock: WakeLockSentinel | null = null;
+    let retry: number | undefined;
+    let delay = 5_000;
+    const visible = () => !disposed && pageActive && document.visibilityState === "visible";
+    const cancelRetry = () => {
+      if (retry !== undefined) window.clearTimeout(retry);
+      retry = undefined;
+    };
+    const release = () => {
+      const previous = lock;
+      lock = null;
+      if (previous && !previous.released) void previous.release().catch(() => {});
+    };
+    const scheduleRetry = () => {
+      if (!visible() || retry !== undefined) return;
+      status.current = "retrying";
+      retry = window.setTimeout(() => {
+        retry = undefined;
+        void acquire();
+      }, delay);
+      delay = Math.min(delay * 2, 60_000);
+    };
+    async function acquire() {
+      if (!visible() || requesting || (lock && !lock.released)) return;
+      cancelRetry();
+      requesting = true;
+      status.current = "requesting";
+      try {
+        const next = await navigator.wakeLock.request("screen");
+        if (!visible()) {
+          if (!next.released) await next.release().catch(() => {});
+          return;
+        }
+        if (next.released) {
+          scheduleRetry();
+          return;
+        }
+        lock = next;
+        status.current = "active";
+        delay = 5_000;
+        next.addEventListener("release", () => {
+          if (lock !== next) return;
+          lock = null;
+          if (visible()) scheduleRetry();
+          else status.current = "hidden";
+        }, { once: true });
+      } catch {
+        // Power-saving policies and some embedded browsers can deny the lock.
+        // Never interrupt playback; retry locally with bounded backoff.
+        if (visible()) scheduleRetry();
+      } finally {
+        requesting = false;
+        // Visibility may have changed while a previous request was pending.
+        if (visible() && (!lock || lock.released) && retry === undefined) scheduleRetry();
+      }
+    }
+    const onVisibility = () => {
+      if (!visible()) {
+        cancelRetry();
+        release();
+        status.current = "hidden";
+        return;
+      }
+      delay = 5_000;
+      void acquire();
+    };
+    const onPageHide = () => {
+      pageActive = false;
+      onVisibility();
+    };
+    const onPageShow = () => {
+      pageActive = true;
+      onVisibility();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("pageshow", onPageShow);
+    onVisibility();
+    return () => {
+      disposed = true;
+      cancelRetry();
+      release();
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", onPageHide);
+      window.removeEventListener("pageshow", onPageShow);
+    };
+  }, [enabled]);
+  return status;
+}
+
 export function PlayerPage() {
   const params = useParams();
   const [device, setDevice] = useState<Device | null>(() => readDevice());
@@ -503,6 +610,7 @@ export function PlayerPage() {
   }, [activeDevice, sync]);
 
   const operating = manifest ? isWithinOperatingHours(manifest.settings?.operating_hours, manifest.organization.timezone, runtimeNow) : true;
+  const wakeLockStatus = useScreenWakeLock(!activeDevice || operating);
   const newsCategoriesKey = (manifest?.settings?.news_categories || ["general"]).join(",");
 
   useEffect(() => {
@@ -645,6 +753,7 @@ export function PlayerPage() {
           operating: currentOperating,
           nativeAppVersion: window.__PV_NATIVE_APP_VERSION || null,
           nativeDiagnostics: window.__PV_NATIVE_DIAGNOSTICS || null,
+          screenWakeLock: wakeLockStatus.current,
         },
       });
     };
