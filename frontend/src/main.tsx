@@ -18,28 +18,64 @@ function render(node: React.ReactNode) {
   ReactDOM.createRoot(rootElement).render(node);
 }
 
-function recoverPlayerBoot() {
-  const recoveryKey = "pv_player_boot_recovery_v2";
-  const now = Date.now();
-  let previous = 0;
+const PLAYER_BOOT_RETRY_MS = 60_000;
+const PLAYER_BOOT_RECOVERY_KEY = "pv_player_boot_recovery_v2";
+let bootRecoveryActive = false;
 
+function playerHasMounted() {
+  return Boolean(document.querySelector(".pv-player-runtime, .activation-screen, .player-boot, .player-standby"));
+}
+
+function recoverPlayerBoot() {
+  if (bootRecoveryActive || playerHasMounted()) return;
+  bootRecoveryActive = true;
+
+  const now = Date.now();
+  const url = new URL(window.location.href);
+  let previous = Number(url.searchParams.get("pv_boot") || 0);
   try {
-    previous = Number(sessionStorage.getItem(recoveryKey) || 0);
+    previous = Math.max(previous || 0, Number(sessionStorage.getItem(PLAYER_BOOT_RECOVERY_KEY) || 0) || 0);
   } catch {
-    // sessionStorage may be unavailable in hardened browser modes.
+    // URL timestamp still enforces the cooldown when storage is unavailable.
+  }
+  if (!Number.isFinite(previous) || previous < 0 || previous > now) previous = 0;
+
+  function reloadPlayer() {
+    const timestamp = Date.now();
+    try { sessionStorage.setItem(PLAYER_BOOT_RECOVERY_KEY, String(timestamp)); } catch { /* noop */ }
+    const next = new URL(window.location.href);
+    next.searchParams.set("pv_boot", String(timestamp));
+    window.location.replace(next.toString());
   }
 
-  if (!previous || now - previous > 60_000) {
-    try { sessionStorage.setItem(recoveryKey, String(now)); } catch { /* noop */ }
-    const url = new URL(window.location.href);
-    url.searchParams.set("pv_boot", String(now));
-    window.location.replace(url.toString());
+  if (!previous || now - previous >= PLAYER_BOOT_RETRY_MS) {
+    reloadPlayer();
     return;
   }
 
-  if (rootElement) {
-    rootElement.innerHTML = '<div style="position:fixed;inset:0;background:#071a2d;color:#fff;display:grid;place-items:center;font-family:Arial,sans-serif"><div style="display:grid;gap:18px;place-items:center"><img src="/assets/icon.png" alt="" style="width:min(18vw,110px);height:min(18vw,110px);object-fit:contain"><div style="font-size:clamp(16px,2vw,28px);font-weight:700">Reiniciando PontoView…</div></div></div>';
-  }
+  // Keep this outside React's root: late rendering can still recover normally.
+  const overlay = document.createElement("div");
+  overlay.id = "pv-player-boot-recovery";
+  overlay.style.cssText = "position:fixed;inset:0;z-index:2147483647;background:#071a2d;color:#fff;display:grid;place-items:center;font-family:Arial,sans-serif";
+  overlay.innerHTML = '<div style="display:grid;gap:18px;place-items:center"><img src="/assets/icon.png" alt="" style="width:min(18vw,110px);height:min(18vw,110px);object-fit:contain"><div style="font-size:clamp(16px,2vw,28px);font-weight:700">Reiniciando PontoView…</div><small data-retry-status></small></div>';
+  document.body.appendChild(overlay);
+
+  const retry = () => {
+    if (playerHasMounted()) {
+      overlay.remove();
+      bootRecoveryActive = false;
+      return;
+    }
+    const remaining = previous + PLAYER_BOOT_RETRY_MS - Date.now();
+    if (remaining <= 0) {
+      reloadPlayer();
+      return;
+    }
+    const status = overlay.querySelector("[data-retry-status]");
+    if (status) status.textContent = "Nova tentativa em " + Math.ceil(remaining / 1000) + " s";
+    window.setTimeout(retry, Math.min(1000, remaining));
+  };
+  retry();
 }
 
 if (isDedicatedPlayer) {
@@ -53,10 +89,10 @@ if (isDedicatedPlayer) {
     );
 
     window.setTimeout(() => {
-      if (!document.querySelector(".pv-player-runtime, .activation-screen, .player-boot, .player-standby")) {
+      if (!playerHasMounted()) {
         recoverPlayerBoot();
       }
-    }, 8_000);
+    }, 15_000);
 
     window.setTimeout(() => {
       void import("./player/rotationController");
