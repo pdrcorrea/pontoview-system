@@ -1982,3 +1982,20 @@
   width: 18px;
   height: 18px;
 }
+
+/* Customer QR preview: keep the code visible even with other information modules. */
+.screen-preview-card .frame-side.with-client-qr { gap: clamp(3px, .55vw, 8px); padding: 7px; }
+.screen-preview-card .frame-side.with-client-qr > .clock-widget,
+.screen-preview-card .frame-side.with-client-qr > .weather-widget { flex: 0 1 auto; min-height: 0; }
+.screen-preview-card .frame-side.with-client-qr > .weather-widget { padding-top: 4px; }
+.screen-preview-card .frame-side.with-client-qr > .clock-widget b { font-size: clamp(13px, 1.8vw, 24px); }
+.screen-preview-card .frame-side.with-client-qr > .preview-brand { flex: 0 1 auto; min-height: 0; margin-top: 0; }
+.screen-preview-card .frame-side.with-client-qr > .preview-brand svg { max-height: 16px; }
+.screen-preview-card .preview-client-qr { flex: 0 0 auto; min-width: 0; max-width: 100%; display: grid; place-items: center; }
+.screen-preview-card .preview-client-qr-side_footer { margin-top: auto; }
+.screen-preview-card .frame-bar.with-client-qr { align-items: stretch; }
+.screen-preview-card .preview-client-qr-bar-slot { display: flex; min-width: 0; min-height: 0; align-items: center; justify-content: center; gap: 3px; overflow: hidden; }
+.screen-preview-card .preview-client-qr-bar-slot .pv-client-qr { flex: 1 1 auto !important; }
+.screen-preview-card .preview-client-qr-bar-slot .preview-brand { flex: 0 1 auto; min-width: 0; max-width: 25%; }
+.screen-preview-card .preview-client-qr-bar-slot .pv-client-qr > svg { max-width: 60% !important; }
+.screen-preview-card .preview-client-qr-bar-slot .pv-client-qr > div { font-size: clamp(6px,.8vw,10px) !important; }
