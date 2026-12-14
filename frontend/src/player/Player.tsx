@@ -1,3 +1,4 @@
+import { QrWidget, defaultQrSettings, validQrUrl } from "../components/QrWidget";
 import { AMBIENT_DOCUMENT, ambientSlugFromUrl } from "../ambientCatalog";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useParams } from "react-router-dom";
@@ -226,6 +227,12 @@ const PLAYER_RUNTIME_STYLE = `
   .player-lframe > footer.has-bar-brand.bar_left .footer-service-row { padding-left: min(20%, 285px); }
   .player-lframe > footer.has-bar-brand.bar_right .footer-news-row,
   .player-lframe > footer.has-bar-brand.bar_right .footer-service-row { padding-right: min(20%, 285px); }
+  .player-lframe > footer.has-client-qr { position: relative; }
+  .pv-qr-bar-slot { position: absolute; top: 8%; bottom: 8%; z-index: 3; display: flex; align-items: center; justify-content: center; min-width: 0; overflow: hidden; }
+  .player-lframe > footer.qr-bar_left .footer-news-row, .player-lframe > footer.qr-bar_left .footer-service-row { padding-left: var(--pv-client-qr-space) !important; }
+  .player-lframe > footer.qr-bar_right .footer-news-row, .player-lframe > footer.qr-bar_right .footer-service-row { padding-right: var(--pv-client-qr-space) !important; }
+  .player-lframe > footer.qr-bar_left.qr-with-brand .footer-news-row, .player-lframe > footer.qr-bar_left.qr-with-brand .footer-service-row { padding-left: calc(var(--pv-client-qr-space) + min(20%, 285px)) !important; }
+  .player-lframe > footer.qr-bar_right.qr-with-brand .footer-news-row, .player-lframe > footer.qr-bar_right.qr-with-brand .footer-service-row { padding-right: calc(var(--pv-client-qr-space) + min(20%, 285px)) !important; }
   .footer-brand-slot .footer-company { width: 100%; justify-content: inherit; }
   .footer-company.business-discreet, .live-business.business-discreet { opacity: .82; transform: scale(.82); transform-origin: center; }
   .player-lframe > aside .live-business.position-header,
@@ -844,6 +851,9 @@ function PlayerLayout({ manifest, item, device, playbackCycle, canvasWidth, canv
   const brandPreset = widgetSettings.business?.preset || "logo";
   const brandPosition = widgetSettings.business?.position || "side_footer";
   const playerTheme = settings.theme === "dark" ? "dark" : "light";
+  const qr = useMemo(() => settings.widgets?.qr && validQrUrl(widgetSettings.qr?.url) ? { ...defaultQrSettings, ...widgetSettings.qr } : null, [settings.widgets?.qr, widgetSettings.qr]);
+  const qrOnBar = qr?.position === "bar_left" || qr?.position === "bar_right";
+  const qrRotate = Boolean(qr && !qrOnBar && qr.mode === "rotate");
   const sideWidthPercent = clampPlayerPercent(settings.side_width_percent, 24, 16, 38);
   const configuredBarHeightPercent = clampPlayerPercent(settings.bar_height_percent, 15, 8, 24);
 
@@ -883,9 +893,10 @@ function PlayerLayout({ manifest, item, device, playbackCycle, canvasWidth, canv
     : [], [settings.widgets?.messages, footerMessages]);
 
   const sideSlides = useMemo(() => [
+    ...(qrRotate && !exclusiveSideMessages.length ? [{ kind: "qr" as const, key: "client-qr" }] : []),
     ...(!exclusiveSideMessages.length && settings.widgets?.weather ? [{ kind: "weather" as const, key: "weather" }] : []),
     ...(settings.widgets?.messages ? weightedSideMessages.map((message, position) => ({ kind: "message" as const, key: `${message.id}-${position}`, message })) : []),
-  ], [settings.widgets?.weather, settings.widgets?.messages, weightedSideMessages, exclusiveSideMessages.length]);
+  ], [settings.widgets?.weather, settings.widgets?.messages, weightedSideMessages, exclusiveSideMessages.length, qrRotate]);
 
   useEffect(() => { setNewsIndex(0); }, [newsEntries.length]);
   useEffect(() => {
@@ -938,13 +949,20 @@ function PlayerLayout({ manifest, item, device, playbackCycle, canvasWidth, canv
   const currentInfo = footerInfo.length ? footerInfo[infoIndex % footerInfo.length] : null;
   const showNewsDetails = Boolean(currentNews?.details) && !currentInfo;
   const newsPublicUrl = currentNews ? (currentNews.publicUrl || `https://conteudo.pontoview.com.br/`) : "";
-  const showNewsQr = Boolean(currentNews);
+  const showNewsQr = Boolean(currentNews) && !qrOnBar;
   const currentSide = sideSlides.length ? sideSlides[sideIndex % sideSlides.length] : null;
   const logoUrl = String(manifest.organization.settings?.logoUrl || "");
+  const qrScale = qr?.size === "large" ? 1 : qr?.size === "small" ? .58 : .8;
+  const sideQrPixels = Math.max(20, Math.min(canvasWidth * sideWidthPercent / 100 * .74, canvasHeight * (1 - barHeightPercent / 100) * .30) * qrScale);
+  const barQrPixels = Math.max(20, Math.min(canvasHeight * barHeightPercent / 100 * .72, canvasWidth * .14) * qrScale);
+  const sameBarBrand = qrOnBar && settings.widgets?.business && brandPosition === qr?.position;
+  const barQrWidth = qrOnBar ? Math.min(canvasWidth * .29, Math.max(barQrPixels + 20, barQrPixels * 1.8)) : 0;
+  const qrSlot = qr && qrOnBar ? <div className={`pv-qr-bar-slot ${qr.position}`} style={{ width: barQrWidth, [qr.position === "bar_left" ? "left" : "right"]: sameBarBrand ? "calc(var(--pv-footer-x) + min(18%, 260px))" : "var(--pv-footer-x)" }}><QrWidget config={qr} compact pixels={barQrPixels} /></div> : null;
 
   return <>{preloader}<main style={layoutStyle} className={`player-lframe side-${settings.side_position} bar-${settings.bar_position} theme-${playerTheme} news-preset-${newsPreset} messages-preset-${messagesPreset} brand-${brandPosition}`}>
     <div className="player-main player-media-host">{stage}</div>
     <aside>
+      {qr && !qrRotate && qr.position === "side_header" && <QrWidget config={qr} pixels={sideQrPixels} />}
       {settings.widgets?.business && brandPosition === "side_header" && <CompanySide logoUrl={logoUrl} name={manifest.organization.displayName} preset={brandPreset} position="header" />}
       {settings.widgets?.clock && <div className={`live-clock preset-${clockPreset}`}>
         <b>{clock.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", ...(clockPreset === "editorial" ? { second: "2-digit" as const } : {}) })}</b>
@@ -952,12 +970,15 @@ function PlayerLayout({ manifest, item, device, playbackCycle, canvasWidth, canv
       </div>}
       {sideSlides.length > 0 && <div className="side-rotation-slot">
         {!exclusiveSideMessages.length && settings.widgets?.weather && <div className="side-panel-slide" hidden={currentSide?.kind !== "weather"}><WeatherWidget screenId={device.screenId} token={device.token} location={settings.weather_location} preset={weatherPreset} /></div>}
+        {currentSide?.kind === "qr" && qr && <div className="side-panel-slide" style={{ display: "grid", placeItems: "center" }}><QrWidget config={qr} pixels={sideQrPixels} /></div>}
         {currentSide?.kind === "message" && <div className="side-panel-slide" key={`side-message-${currentSide.key}`}><SideMessage message={currentSide.message} /></div>}
       </div>}
+      {qr && !qrRotate && qr.position === "side_footer" && <QrWidget config={qr} pixels={sideQrPixels} />}
       {settings.widgets?.business && brandPosition === "side_footer" && <CompanySide logoUrl={logoUrl} name={manifest.organization.displayName} preset={brandPreset} position="footer" />}
     </aside>
-    <footer className={`${currentInfo ? `has-service-info ${footerLengthClass(currentInfo)}` : "news-only"} ${settings.widgets?.business && (brandPosition === "bar_left" || brandPosition === "bar_right") ? `has-bar-brand ${brandPosition}` : ""}`}>
+    <footer style={qrOnBar ? { "--pv-client-qr-space": `${barQrWidth + 8}px` } as CSSProperties : undefined} className={`${qrOnBar ? `has-client-qr qr-${qr?.position} ${sameBarBrand ? "qr-with-brand" : ""}` : ""} ${currentInfo ? `has-service-info ${footerLengthClass(currentInfo)}` : "news-only"} ${settings.widgets?.business && (brandPosition === "bar_left" || brandPosition === "bar_right") ? `has-bar-brand ${brandPosition}` : ""}`}>
       {settings.widgets?.business && (brandPosition === "bar_left" || brandPosition === "bar_right") && <div className={`footer-brand-slot ${brandPosition}`}><CompanyFooter logoUrl={logoUrl} name={manifest.organization.displayName} preset={brandPreset} /></div>}
+      {qrSlot}
       <div className={`footer-news-row ${showNewsDetails ? "has-details" : "headline-only"} ${!currentInfo ? "expanded" : ""}`}>
         {currentNews ? <>
           <div className="footer-news-content">

@@ -117,7 +117,16 @@ export interface WeatherLocation {
   longitude?: number | null;
 }
 
+export interface ScreenQrSettings {
+  url?: string;
+  title?: string;
+  description?: string;
+  position?: "side_header" | "side_footer" | "bar_left" | "bar_right";
+  size?: "small" | "medium" | "large";
+  mode?: "fixed" | "rotate";
+}
 export interface ScreenWidgetSettings {
+  qr?: ScreenQrSettings;
   clock?: { preset?: "classic" | "minimal" | "editorial" };
   weather?: { preset?: "complete" | "essential" | "forecast" };
   news?: { preset?: "editorial" | "compact" | "highlight" };

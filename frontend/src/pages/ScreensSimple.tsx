@@ -1,3 +1,4 @@
+import { QrWidget, defaultQrSettings, validQrUrl } from "../components/QrWidget";
 import { OperatingPeriodsEditor } from "../lib/OperatingPeriodsEditor";
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import {
@@ -20,6 +21,7 @@ import {
   Plus,
   Power,
   PowerOff,
+  QrCode,
   RefreshCw,
   RotateCcw,
   RotateCw,
@@ -63,6 +65,7 @@ const defaultSettings: ScreenSettings = {
     news: false,
     messages: false,
     business: false,
+    qr: false,
   },
   weather_location: null,
   news_categories: ["general"],
@@ -73,6 +76,7 @@ const defaultSettings: ScreenSettings = {
     news: { preset: "editorial" },
     messages: { preset: "highlight" },
     business: { preset: "logo", position: "side_footer" },
+    qr: defaultQrSettings,
   },
   transition: "fade",
   image_duration_seconds: 15,
@@ -463,6 +467,7 @@ function ScreenEditor({
       news: { ...defaultSettings.widget_settings.news, ...initial?.widget_settings?.news },
       messages: { ...defaultSettings.widget_settings.messages, ...initial?.widget_settings?.messages },
       business: { ...defaultSettings.widget_settings.business, ...initial?.widget_settings?.business },
+      qr: { ...defaultQrSettings, ...initial?.widget_settings?.qr },
     },
     operating_hours: normalizeOperatingHours(initial?.operating_hours || defaultOperatingHours),
   };
@@ -494,7 +499,7 @@ function ScreenEditor({
   const currentPlaylistName = playlists.find((item) => item.id === status?.current_playlist_id)?.name
     || playlists.find((item) => item.id === playlist)?.name
     || "Sem playlist";
-  const otherScreens = screens.filter((item) => item.id !== screen.id);
+  const otherScreens = screens.filter((item) => item.id !== screen.id && item.organization_id === screen.organization_id);
 
   const currentFingerprint = useMemo(() => screenConfigFingerprint({
     name,
@@ -577,6 +582,8 @@ function ScreenEditor({
   }));
 
   const save = async () => {
+    if (!organization || screen.organization_id !== organization.id) { setError("Esta tela não pertence à empresa atual."); return; }
+    if (settings.layout_mode === "lframe" && settings.widgets.qr && !validQrUrl(settings.widget_settings.qr?.url)) { setError("Informe um link http ou https válido para o QR Code (até 512 caracteres)."); setActiveTab("visual"); return; }
     if (!name.trim()) {
       setError("Dê um nome para a tela.");
       setActiveTab("general");
@@ -604,14 +611,14 @@ function ScreenEditor({
     const nextRevision = revision + 1;
 
     const [settingsResult, screenResult] = await Promise.all([
-      supabase.from("screen_settings").update(screenSettingsPayload(settings)).eq("screen_id", screen.id),
+      supabase.from("screen_settings").update(screenSettingsPayload(settings)).eq("screen_id", screen.id).eq("organization_id", organization.id),
       supabase.from("screens").update({
         name: name.trim(),
         orientation,
         rotation,
         default_playlist_id: playlist || null,
         settings_revision: nextRevision,
-      }).eq("id", screen.id),
+      }).eq("id", screen.id).eq("organization_id", organization.id),
     ]);
 
     setBusy(false);
@@ -640,6 +647,7 @@ function ScreenEditor({
 
   const copyConfiguration = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!organization || screen.organization_id !== organization.id) { setCopyError("Esta tela não pertence à empresa atual."); return; }
     if (dirty) {
       setCopyError("Salve esta tela antes de copiar.");
       return;
@@ -655,13 +663,13 @@ function ScreenEditor({
     setCopyError(null);
     const results = await Promise.all(targets.map(async (target) => {
       const [settingsResult, screenResult] = await Promise.all([
-        supabase.from("screen_settings").update(screenSettingsPayload(settings)).eq("screen_id", target.id),
+        supabase.from("screen_settings").update(screenSettingsPayload(settings)).eq("screen_id", target.id).eq("organization_id", organization.id),
         supabase.from("screens").update({
           orientation,
           rotation,
           default_playlist_id: playlist || null,
           settings_revision: (target.settings_revision || 0) + 1,
-        }).eq("id", target.id),
+        }).eq("id", target.id).eq("organization_id", organization.id),
       ]);
       return settingsResult.error?.message || screenResult.error?.message || null;
     }));
@@ -897,7 +905,7 @@ function VisualSettings({
   setWeatherLocation: (value: WeatherLocation | null) => void;
   toggleNewsCategory: (category: string) => void;
 }) {
-  const [activeConfig, setActiveConfig] = useState<"clock" | "weather" | "news" | "messages" | "business" | null>(null);
+  const [activeConfig, setActiveConfig] = useState<"clock" | "weather" | "news" | "messages" | "business" | "qr" | null>(null);
   const updateWidgetSettings = (key: keyof ScreenSettings["widget_settings"], patch: Record<string, string>) => {
     setSettings((current) => ({
       ...current,
@@ -1089,6 +1097,22 @@ function VisualSettings({
                 </WidgetConfig>
               )}
 
+              <FriendlyWidget icon={QrCode} label="QR Code" hint="Um link exclusivo das telas da sua empresa" checked={Boolean(settings.widgets.qr)} onClick={() => { toggleWidget("qr"); if (!settings.widgets.qr) setActiveConfig("qr"); }} onSettings={() => setActiveConfig(activeConfig === "qr" ? null : "qr")} settingsOpen={activeConfig === "qr"} />
+              {activeConfig === "qr" && <WidgetConfig title="Configuração do QR Code">
+                <label className="widget-config-group"><b>Link de destino</b><input type="url" maxLength={512} placeholder="https://seusite.com.br" value={settings.widget_settings.qr?.url || ""} onChange={(e) => updateWidgetSettings("qr", { url: e.target.value })} /><small>Site, cardápio, WhatsApp, Instagram ou formulário.</small></label>
+                <label className="widget-config-group"><b>Título</b><input maxLength={60} value={settings.widget_settings.qr?.title ?? defaultQrSettings.title} onChange={(e) => updateWidgetSettings("qr", { title: e.target.value })} /></label>
+                <label className="widget-config-group"><b>Descrição</b><input maxLength={100} value={settings.widget_settings.qr?.description ?? defaultQrSettings.description} onChange={(e) => updateWidgetSettings("qr", { description: e.target.value })} /></label>
+                <div className="widget-config-group"><b>Posição</b><PresetChoices value={settings.widget_settings.qr?.position || "side_footer"} onChange={(position) => {
+                  updateWidgetSettings("qr", { position, ...(position.startsWith("bar_") ? { mode: "fixed" } : {}) });
+                  if (position.startsWith("bar_")) setSettings((current) => ({ ...current, bar_position: "bottom" }));
+                }} options={[
+                  ["side_header", "Lateral superior", "Acima dos módulos"], ["side_footer", "Lateral inferior", "Abaixo dos módulos"], ["bar_left", "Rodapé esquerdo", "Na faixa informativa"], ["bar_right", "Rodapé direito", "Na faixa informativa"],
+                ]} /></div>
+                <div className="widget-config-group"><b>Tamanho</b><PresetChoices value={settings.widget_settings.qr?.size || "medium"} onChange={(size) => updateWidgetSettings("qr", { size })} options={[["small", "Pequeno", "Discreto"], ["medium", "Médio", "Equilibrado"], ["large", "Grande", "Mais visibilidade"]]} /></div>
+                {!(settings.widget_settings.qr?.position || "side_footer").startsWith("bar_") && <div className="widget-config-group"><b>Exibição</b><PresetChoices value={settings.widget_settings.qr?.mode || "fixed"} onChange={(mode) => updateWidgetSettings("qr", { mode })} options={[["fixed", "Fixo", "Sempre visível"], ["rotate", "Alternado", "Revezar com clima e mensagens"]]} /></div>}
+                {validQrUrl(settings.widget_settings.qr?.url) && <div style={{ maxWidth: 190, margin: "12px auto" }}><QrWidget config={{ ...defaultQrSettings, ...settings.widget_settings.qr }} /></div>}
+                <small>Salvo somente nesta tela. Para aplicar em outras telas da mesma empresa, use Copiar configuração. O link pode ser acessado por quem escanear o código.</small>
+              </WidgetConfig>}
               <FriendlyWidget icon={Building2} label="Sua marca" hint="Nome ou logo do estabelecimento" checked={settings.widgets.business} onClick={() => toggleWidget("business")} onSettings={() => setActiveConfig(activeConfig === "business" ? null : "business")} settingsOpen={activeConfig === "business"} />
               {activeConfig === "business" && (
                 <WidgetConfig title="Configuração da marca">
@@ -1561,6 +1585,11 @@ function ScreenPreview({ settings, orientation }: { settings: ScreenSettings; or
   const newsPreset = settings.widget_settings?.news?.preset || "editorial";
   const messagesPreset = settings.widget_settings?.messages?.preset || "highlight";
   const brandPreset = settings.widget_settings?.business?.preset || "logo";
+  const qr = settings.widgets.qr && validQrUrl(settings.widget_settings.qr?.url) ? { ...defaultQrSettings, ...settings.widget_settings.qr } : null;
+  const previewQr = qr ? <QrWidget config={qr} preview pixels={qr.size === "small" ? 30 : qr.size === "large" ? 54 : 42} /> : null;
+  const qrBar = qr?.position === "bar_left" || qr?.position === "bar_right";
+  const left = Boolean(settings.widgets.business && brandPosition === "bar_left" || qr?.position === "bar_left");
+  const right = Boolean(settings.widgets.business && brandPosition === "bar_right" || qr?.position === "bar_right");
 
   if (settings.layout_mode === "fullscreen") {
     return (
@@ -1574,13 +1603,15 @@ function ScreenPreview({ settings, orientation }: { settings: ScreenSettings; or
     <div className={`frame-preview l-preview orientation-${orientation} side-${settings.side_position} bar-${settings.bar_position} preview-theme-${theme} preview-news-${newsPreset} preview-messages-${messagesPreset}`} style={style}>
       <div className="main-media"><Play /><b>Conteúdo principal</b><small>Playlist PontoView</small></div>
       <aside className="frame-side">
+        {qr?.position === "side_header" && previewQr}
         {settings.widgets.business && brandPosition === "side_header" && <PreviewBrand preset={brandPreset} />}
         {settings.widgets.clock && <div className={`clock-widget preset-${clockPreset}`}><b>13:06</b>{clockPreset !== "minimal" && <small>{clockPreset === "editorial" ? "SEGUNDA · 28 SETEMBRO" : "SEG · 28 SET"}</small>}</div>}
         {settings.widgets.weather && <div className={`weather-widget preset-${weatherPreset}`}><CloudSun /><span><b>26°</b><small>{String(settings.weather_location?.name || "Sua cidade")}</small>{weatherPreset === "complete" && <em>Sensação 27° · vento 8 km/h</em>}</span></div>}
+        {qr?.position === "side_footer" && previewQr}
         {settings.widgets.business && brandPosition === "side_footer" && <PreviewBrand preset={brandPreset} />}
       </aside>
-      <div className="frame-bar">
-        {settings.widgets.business && brandPosition === "bar_left" && <PreviewBrand preset={brandPreset} compact />}
+      <div className="frame-bar" style={qrBar ? { gridTemplateColumns: [left ? "minmax(0,24%)" : "", "minmax(0,1fr)", right ? "minmax(0,24%)" : ""].filter(Boolean).join(" ") } : undefined}>
+        {qrBar ? left && <div style={{ display: "flex", minWidth: 0, minHeight: 0, alignItems: "center", gap: 3 }}>{qr?.position === "bar_left" && <QrWidget config={qr} preview compact pixels={32} />}{settings.widgets.business && brandPosition === "bar_left" && <PreviewBrand preset={brandPreset} compact />}</div> : settings.widgets.business && brandPosition === "bar_left" && <PreviewBrand preset={brandPreset} compact />}
         <div className="preview-editorial-stack">
           {settings.widgets.news && (
             <div className={`preview-news-card ${settings.widgets.messages ? "headline-only" : "has-details expanded"}`}>
@@ -1601,7 +1632,7 @@ function ScreenPreview({ settings, orientation }: { settings: ScreenSettings; or
             </div>
           )}
         </div>
-        {settings.widgets.business && brandPosition === "bar_right" && <PreviewBrand preset={brandPreset} compact />}
+        {qrBar ? right && <div style={{ display: "flex", minWidth: 0, minHeight: 0, alignItems: "center", gap: 3 }}>{settings.widgets.business && brandPosition === "bar_right" && <PreviewBrand preset={brandPreset} compact />}{qr?.position === "bar_right" && <QrWidget config={qr} preview compact pixels={32} />}</div> : settings.widgets.business && brandPosition === "bar_right" && <PreviewBrand preset={brandPreset} compact />}
       </div>
     </div>
   );
