@@ -1110,7 +1110,7 @@ function VisualSettings({
                 ]} /></div>
                 <div className="widget-config-group"><b>Tamanho</b><PresetChoices value={settings.widget_settings.qr?.size || "medium"} onChange={(size) => updateWidgetSettings("qr", { size })} options={[["small", "Pequeno", "Discreto"], ["medium", "Médio", "Equilibrado"], ["large", "Grande", "Mais visibilidade"]]} /></div>
                 {!(settings.widget_settings.qr?.position || "side_footer").startsWith("bar_") && <div className="widget-config-group"><b>Exibição</b><PresetChoices value={settings.widget_settings.qr?.mode || "fixed"} onChange={(mode) => updateWidgetSettings("qr", { mode })} options={[["fixed", "Fixo", "Sempre visível"], ["rotate", "Alternado", "Revezar com clima e mensagens"]]} /></div>}
-                {validQrUrl(settings.widget_settings.qr?.url) && <div style={{ maxWidth: 190, margin: "12px auto" }}><QrWidget config={{ ...defaultQrSettings, ...settings.widget_settings.qr }} /></div>}
+                {settings.widgets.qr && <div style={{ maxWidth: 190, margin: "12px auto" }}><QrWidget config={{ ...defaultQrSettings, ...settings.widget_settings.qr }} preview pixels={120} /></div>}
                 <small>Salvo somente nesta tela. Para aplicar em outras telas da mesma empresa, use Copiar configuração. O link pode ser acessado por quem escanear o código.</small>
               </WidgetConfig>}
               <FriendlyWidget icon={Building2} label="Sua marca" hint="Nome ou logo do estabelecimento" checked={settings.widgets.business} onClick={() => toggleWidget("business")} onSettings={() => setActiveConfig(activeConfig === "business" ? null : "business")} settingsOpen={activeConfig === "business"} />
@@ -1585,8 +1585,9 @@ function ScreenPreview({ settings, orientation }: { settings: ScreenSettings; or
   const newsPreset = settings.widget_settings?.news?.preset || "editorial";
   const messagesPreset = settings.widget_settings?.messages?.preset || "highlight";
   const brandPreset = settings.widget_settings?.business?.preset || "logo";
-  const qr = settings.widgets.qr && validQrUrl(settings.widget_settings.qr?.url) ? { ...defaultQrSettings, ...settings.widget_settings.qr } : null;
-  const previewQr = qr ? <QrWidget config={qr} preview pixels={qr.size === "small" ? 30 : qr.size === "large" ? 54 : 42} /> : null;
+  const qr = settings.widgets.qr ? { ...defaultQrSettings, ...settings.widget_settings.qr } : null;
+  const qrPixels = qr?.size === "small" ? 30 : qr?.size === "large" ? 56 : 43;
+  const previewQr = qr ? <div className={`preview-client-qr preview-client-qr-${qr.position}`}><QrWidget config={qr} preview pixels={qrPixels} /></div> : null;
   const qrBar = qr?.position === "bar_left" || qr?.position === "bar_right";
   const left = Boolean(settings.widgets.business && brandPosition === "bar_left" || qr?.position === "bar_left");
   const right = Boolean(settings.widgets.business && brandPosition === "bar_right" || qr?.position === "bar_right");
@@ -1602,7 +1603,7 @@ function ScreenPreview({ settings, orientation }: { settings: ScreenSettings; or
   return (
     <div className={`frame-preview l-preview orientation-${orientation} side-${settings.side_position} bar-${settings.bar_position} preview-theme-${theme} preview-news-${newsPreset} preview-messages-${messagesPreset}`} style={style}>
       <div className="main-media"><Play /><b>Conteúdo principal</b><small>Playlist PontoView</small></div>
-      <aside className="frame-side">
+      <aside className={`frame-side ${qr && !qrBar ? "with-client-qr" : ""}`}>
         {qr?.position === "side_header" && previewQr}
         {settings.widgets.business && brandPosition === "side_header" && <PreviewBrand preset={brandPreset} />}
         {settings.widgets.clock && <div className={`clock-widget preset-${clockPreset}`}><b>13:06</b>{clockPreset !== "minimal" && <small>{clockPreset === "editorial" ? "SEGUNDA · 28 SETEMBRO" : "SEG · 28 SET"}</small>}</div>}
@@ -1610,8 +1611,8 @@ function ScreenPreview({ settings, orientation }: { settings: ScreenSettings; or
         {qr?.position === "side_footer" && previewQr}
         {settings.widgets.business && brandPosition === "side_footer" && <PreviewBrand preset={brandPreset} />}
       </aside>
-      <div className="frame-bar" style={qrBar ? { gridTemplateColumns: [left ? "minmax(0,24%)" : "", "minmax(0,1fr)", right ? "minmax(0,24%)" : ""].filter(Boolean).join(" ") } : undefined}>
-        {qrBar ? left && <div style={{ display: "flex", minWidth: 0, minHeight: 0, alignItems: "center", gap: 3 }}>{qr?.position === "bar_left" && <QrWidget config={qr} preview compact pixels={32} />}{settings.widgets.business && brandPosition === "bar_left" && <PreviewBrand preset={brandPreset} compact />}</div> : settings.widgets.business && brandPosition === "bar_left" && <PreviewBrand preset={brandPreset} compact />}
+      <div className={`frame-bar ${qrBar ? "with-client-qr" : ""}`} style={qrBar ? { gridTemplateColumns: [left ? `minmax(0,${qr?.position === "bar_left" ? 30 : 14}%)` : "", "minmax(0,1fr)", right ? `minmax(0,${qr?.position === "bar_right" ? 30 : 14}%)` : ""].filter(Boolean).join(" ") } : undefined}>
+        {qrBar ? left && <div className="preview-client-qr-bar-slot">{qr?.position === "bar_left" && <QrWidget config={qr} preview compact pixels={qrPixels} />}{settings.widgets.business && brandPosition === "bar_left" && <PreviewBrand preset={brandPreset} compact />}</div> : settings.widgets.business && brandPosition === "bar_left" && <PreviewBrand preset={brandPreset} compact />}
         <div className="preview-editorial-stack">
           {settings.widgets.news && (
             <div className={`preview-news-card ${settings.widgets.messages ? "headline-only" : "has-details expanded"}`}>
@@ -1622,7 +1623,7 @@ function ScreenPreview({ settings, orientation }: { settings: ScreenSettings; or
                 </div>
                 {!settings.widgets.messages && <em>Detalhes da notícia aparecem abaixo quando o feed RSS trouxer um resumo útil.</em>}
               </div>
-              <span className="preview-news-qr" aria-hidden="true" />
+              {!qrBar && <span className="preview-news-qr" aria-hidden="true" />}
             </div>
           )}
           {settings.widgets.messages && (
@@ -1632,7 +1633,7 @@ function ScreenPreview({ settings, orientation }: { settings: ScreenSettings; or
             </div>
           )}
         </div>
-        {qrBar ? right && <div style={{ display: "flex", minWidth: 0, minHeight: 0, alignItems: "center", gap: 3 }}>{settings.widgets.business && brandPosition === "bar_right" && <PreviewBrand preset={brandPreset} compact />}{qr?.position === "bar_right" && <QrWidget config={qr} preview compact pixels={32} />}</div> : settings.widgets.business && brandPosition === "bar_right" && <PreviewBrand preset={brandPreset} compact />}
+        {qrBar ? right && <div className="preview-client-qr-bar-slot">{settings.widgets.business && brandPosition === "bar_right" && <PreviewBrand preset={brandPreset} compact />}{qr?.position === "bar_right" && <QrWidget config={qr} preview compact pixels={qrPixels} />}</div> : settings.widgets.business && brandPosition === "bar_right" && <PreviewBrand preset={brandPreset} compact />}
       </div>
     </div>
   );
