@@ -45,27 +45,10 @@ jobs:
           "$TOOLS/apksigner" verify "$APK"
           "$TOOLS/aapt" dump badging "$APK" | tee apk-info.txt
           grep -F "package: name='com.pontoview.diagnostics'" apk-info.txt
-          unzip -l "$APK" | grep -E '\.mp4
-          sha256sum "$APK" > PontoView-Video-Diagnostico-v1.0.0.sha256
-      - uses: actions/upload-artifact@v4
-        with:
-          name: PontoView-Video-Diagnostico-v1.0.0
-          path: |
-            PontoView-Video-Diagnostico-v1.0.0.apk
-            PontoView-Video-Diagnostico-v1.0.0.sha256
-      - name: Publish diagnostic APK
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          TAG="android-video-diagnostics-v1.0.0"
-          APK="PontoView-Video-Diagnostico-v1.0.0.apk"
-          SUM="PontoView-Video-Diagnostico-v1.0.0.sha256"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$APK" "$SUM" --clobber
-          else
-            gh release create "$TAG" "$APK" "$SUM" --target "$GITHUB_SHA" --title "PontoView Diagnóstico de Vídeo 1.0" --notes "Aplicativo independente para diagnóstico da tela verde. Arquivo H.264/AAC interno, MediaPlayer, Media3 Surface/Texture/software, WebView simples/com efeitos e YouTube. Não se conecta às telas. e não substitui nenhum APK." --prerelease --latest=false
-          fi
-
+          ENTRY=$(unzip -Z1 "$APK" | grep -E '\.mp4$' | head -1)
+          test -n "$ENTRY"
+          unzip -p "$APK" "$ENTRY" > "$RUNNER_TEMP/verified-sample.mp4"
+          ffprobe -v error -show_entries stream=codec_name,profile,width,height,pix_fmt,sample_rate -of json "$RUNNER_TEMP/verified-sample.mp4"
           sha256sum "$APK" > PontoView-Video-Diagnostico-v1.0.0.sha256
       - uses: actions/upload-artifact@v4
         with:
