@@ -130,7 +130,7 @@ export interface ScreenQrSettings {
   mode?: "fixed" | "rotate";
 }
 export interface ScreenWidgetSettings {
-  video?: { mode?: "auto" | "original" | "optimized" };
+  video?: { mode?: "auto" | "full_hd" };
   qr?: ScreenQrSettings;
   clock?: { preset?: "classic" | "minimal" | "editorial" };
   weather?: { preset?: "complete" | "essential" | "forecast" };

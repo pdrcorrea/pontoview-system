@@ -84,6 +84,7 @@ public class NativeMediaBridge {
     private volatile String watchdogMediaId = "";
     private volatile double watchdogVideoPosition = -1d;
     private volatile boolean watchdogVideoActive = false;
+    private final VideoPreflight videoPreflight = new VideoPreflight();
     private final ExecutorService imageExecutor = Executors.newFixedThreadPool(2);
     private final ExecutorService preloadExecutor = Executors.newSingleThreadExecutor();
     private final Set<String> preloadingVideos = ConcurrentHashMap.newKeySet();
@@ -369,6 +370,12 @@ public class NativeMediaBridge {
                 staged.delete();
             }
         }
+    }
+
+    @JavascriptInterface
+    public String getVideoPreflight(String session, String cacheKey, String streamUrl) {
+        if (!validSession(session) || empty(cacheKey) || cacheKey.length() > 512) return "{\"status\":\"unknown\"}";
+        return videoPreflight.check(sha256(cacheKey), videoFile(cacheKey), streamUrl);
     }
 
     @JavascriptInterface
@@ -1094,6 +1101,7 @@ public class NativeMediaBridge {
             stopVideoInternal();
             stopImageInternal();
         });
+        videoPreflight.close();
         preloadExecutor.shutdownNow();
         imageExecutor.shutdownNow();
         try {

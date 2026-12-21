@@ -43,6 +43,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          cp android-tv/app/build/outputs/apk/debug/app-debug.apk PontoView-Compat-Lab-v3.1.0.apk
-          sha256sum PontoView-Compat-Lab-v3.1.0.apk > PontoView-Compat-Lab-v3.1.0.sha256
-          gh release create android-compatlab-v3.1.0 --target "$GITHUB_SHA" --title "PontoView Compat Lab 3.1.0" --notes "Experimental; independent package. Opens the compatibility preview, not the production player. Pair a separate test screen. Boot receiver disabled." --prerelease PontoView-Compat-Lab-v3.1.0.apk PontoView-Compat-Lab-v3.1.0.sha256
+          cp android-tv/app/build/outputs/apk/debug/app-debug.apk PontoView-Preflight-Lab-v3.1.1.apk
+          sha256sum PontoView-Preflight-Lab-v3.1.1.apk > PontoView-Preflight-Lab-v3.1.1.sha256
+          gh release create android-preflightlab-v3.1.1 --target "$GITHUB_SHA" --title "PontoView Preflight Lab 3.1.1" --notes "Experimental; independent package. Opens the preflight compatibility preview, not the production player. Pair a separate test screen. Boot receiver disabled." --prerelease PontoView-Preflight-Lab-v3.1.1.apk PontoView-Preflight-Lab-v3.1.1.sha256

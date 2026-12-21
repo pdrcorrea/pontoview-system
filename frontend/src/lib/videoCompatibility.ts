@@ -1,10 +1,11 @@
 // Drive reports dimensions, duration and size, not a reliable codec/profile or FPS.
 export type VideoTechnical = { width?: number; height?: number; durationMs?: number; sizeBytes?: number; bitrate?: number };
-export type VideoMode = "auto" | "original" | "optimized";
+export type VideoMode = "auto" | "full_hd";
+export type VideoBlockReason = "video_incompatible_resolution" | "video_incompatible_bitrate" | "video_incompatible_decoder";
+export type VideoPreflight = { status: "pending" | "needs_source" | "supported" | "unsupported" | "unknown"; width?: number; height?: number; bitrate?: number; mime?: string };
 export type DecoderCapability = { mime: string; name: string; hardware: boolean; fullHd30: boolean; uhd30: boolean; maxBitrate: number };
 export type DeviceVideoCapabilities = { androidSdk: number; decoders: DecoderCapability[] };
 export type DriveTechnicalFile = { mimeType?: string; size?: string | number | null; videoMediaMetadata?: { width?: number | string; height?: number | string; durationMillis?: number | string } | null };
-export type OptimizedVideo = { id: string; name: string; driveMimeType: string | null; driveFileId: string | null; driveChecksum: string | null; driveModifiedTime: string | null; technical?: VideoTechnical };
 const positive = (value: unknown): number | undefined => {
   const n = Number(value);
   return Number.isFinite(n) && n > 0 ? n : undefined;
@@ -28,12 +29,6 @@ export function videoWarnings(technical: VideoTechnical): string[] {
 export function formatVideoTechnical(t: VideoTechnical): string {
   return [t.width && t.height ? `${t.width} × ${t.height}` : "", t.bitrate ? `${(t.bitrate / 1_000_000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} Mb/s (estimado)` : "", t.sizeBytes ? `${(t.sizeBytes / 1_000_000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} MB` : ""].filter(Boolean).join(" · ");
 }
-export function optimizedVideo(metadata: unknown): OptimizedVideo | null {
-  const v = record(record(metadata).optimized_video);
-  if (typeof v.id !== "string" || !/^[0-9a-f-]{36}$/i.test(v.id) || typeof v.name !== "string") return null;
-  const str = (x: unknown) => typeof x === "string" ? x : null;
-  return { id: v.id, name: v.name, driveMimeType: str(v.driveMimeType), driveFileId: str(v.driveFileId), driveChecksum: str(v.driveChecksum), driveModifiedTime: str(v.driveModifiedTime), technical: videoTechnical({ video_technical: v.technical }) };
-}
 export function parseDeviceVideoCapabilities(value: unknown): DeviceVideoCapabilities | null {
   const root = record(value);
   if (!Array.isArray(root.decoders) || !positive(root.androidSdk)) return null;
@@ -43,17 +38,30 @@ export function parseDeviceVideoCapabilities(value: unknown): DeviceVideoCapabil
   });
   return { androidSdk: Number(root.androidSdk), decoders };
 }
-// A decoder declaration is not a playback guarantee. Unknown capabilities preserve the original.
-export function shouldPreferOptimized(mode: VideoMode, t: VideoTechnical, capabilities: DeviceVideoCapabilities | null): boolean {
-  if (mode === "optimized") return true;
-  if (mode === "original" || !capabilities || !videoWarnings(t).length) return false;
-  const hardware = capabilities.decoders.filter(d => d.hardware && d.mime === "video/avc");
-  if (!hardware.length) return false; // codec unknown, do not infer absence from an incomplete report
-  const aboveFullHd = Boolean(t.width && t.height && (Math.max(t.width, t.height) > 1920 || Math.min(t.width, t.height) > 1080));
-  return !hardware.some(d => (!aboveFullHd || d.uhd30) && (!t.bitrate || t.bitrate <= d.maxBitrate));
+// The explicit per-screen limit is a conservative policy, not a blanket upload restriction.
+export function normalizeVideoMode(mode: unknown): VideoMode {
+  return mode === "full_hd" || mode === "optimized" ? "full_hd" : "auto";
 }
-export function makeOptimizedMedia<T extends {id: string; name: string; driveMimeType: string | null; driveFileId: string | null; driveChecksum: string | null; driveModifiedTime: string | null; metadata: Record<string, unknown>}>(media: T): T | null {
-  const variant = optimizedVideo(media.metadata);
-  if (!variant || variant.id === media.id) return null;
-  return { ...media, id: variant.id, name: variant.name, driveMimeType: variant.driveMimeType, driveFileId: variant.driveFileId, driveChecksum: variant.driveChecksum, driveModifiedTime: variant.driveModifiedTime, metadata: { video_technical: variant.technical } };
+export function videoPolicyBlock(t: VideoTechnical, mode: unknown): VideoBlockReason | null {
+  if (normalizeVideoMode(mode) !== "full_hd") return null;
+  if (t.width && t.height && (Math.max(t.width, t.height) > 1920 || Math.min(t.width, t.height) > 1080)) return "video_incompatible_resolution";
+  if (t.bitrate && t.bitrate > 5_000_000) return "video_incompatible_bitrate";
+  return null;
+}
+export function videoPreflightBlock(t: VideoTechnical, mode: unknown, probe: VideoPreflight | null): VideoBlockReason | null {
+  const knownBlock = videoPolicyBlock(t, mode);
+  if (knownBlock) return knownBlock;
+  if (!probe) return null;
+  const exactBlock = videoPolicyBlock({ width: positive(probe.width), height: positive(probe.height), bitrate: positive(probe.bitrate) }, mode);
+  if (exactBlock) return exactBlock;
+  // Only a conclusive native format/decoder comparison can block automatic mode.
+  return probe.status === "unsupported" ? "video_incompatible_decoder" : null;
+}
+export function videoBlockMessage(reason: string): string {
+  switch (reason) {
+    case "video_incompatible_resolution": return "Não reproduzido: resolução acima do limite Full HD desta tela.";
+    case "video_incompatible_bitrate": return "Não reproduzido: bitrate acima do limite de 5 Mb/s desta tela.";
+    case "video_incompatible_decoder": return "Não reproduzido: o decodificador do dispositivo não declara suporte ao formato deste vídeo.";
+    default: return reason === "offline_content_skipped" ? "Conteúdo requer internet" : "Erro de reprodução";
+  }
 }

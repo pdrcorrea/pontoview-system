@@ -48,7 +48,7 @@ import {
 } from "../components/ui";
 import { defaultOperatingHours, normalizeOperatingHours, operatingHoursSummary, validOperatingPeriods } from "../lib/operatingHours";
 import { CURRENT_PLAYER_VERSION } from "../lib/playerVersion";
-import { parseDeviceVideoCapabilities, type VideoMode } from "../lib/videoCompatibility";
+import { normalizeVideoMode, parseDeviceVideoCapabilities, videoBlockMessage, type VideoMode } from "../lib/videoCompatibility";
 import "./video-compatibility.css";
 import { invokeFunction, supabase } from "../lib/supabase";
 import type { OperatingHours, Playlist, Screen, ScreenRotation, ScreenSettings, ScreenStatus, WeatherLocation } from "../types";
@@ -424,11 +424,11 @@ function ScreenCard({ screen, playlists, issues, onManage }: { screen: Screen; p
 
       {issues.length > 0 && (
         <div style={{ padding: "12px 14px", marginTop: 10, border: "1px solid #e9c9a5", background: "#fff8ed", color: "#694719", borderRadius: 12 }}>
-          <strong style={{ display: "block", fontSize: 13, marginBottom: 6 }}>Falhas recentes de conteúdo ({issues.length})</strong>
+          <strong style={{ display: "block", fontSize: 13, marginBottom: 6 }}>Avisos de reprodução ({issues.length})</strong>
           {issues.slice(0, 3).map((issue, position) => (
             <div key={position} style={{ fontSize: 12, lineHeight: 1.45, padding: "5px 0" }}>
               <b>{issue.name}</b>
-              <span style={{ display: "block", opacity: .85 }}>{issue.detail === "offline_content_skipped" ? "Conteúdo requer internet" : "Erro de reprodução"} · {timeAgo(issue.occurredAt)}</span>
+              <span style={{ display: "block", opacity: .85 }}>{videoBlockMessage(issue.detail)} · {timeAgo(issue.occurredAt)}</span>
             </div>
           ))}
         </div>
@@ -762,7 +762,7 @@ function ScreenEditor({
               setRotation={setRotation}
               autoStart={settings.auto_start !== false}
               setAutoStart={(value) => setSettings((current) => ({ ...current, auto_start: value }))}
-              videoMode={settings.widget_settings.video?.mode || "auto"}
+              videoMode={normalizeVideoMode(settings.widget_settings.video?.mode)}
               setVideoMode={mode => setSettings(current => ({ ...current, widget_settings: { ...current.widget_settings, video: { mode } } }))}
               reloadBusy={reloadBusy}
               requestReload={requestReload}
@@ -1497,8 +1497,8 @@ function AdvancedSettings({
 
       <div className="simple-setting-card pv-video-mode">
         <div className="simple-setting-heading no-number"><div><h2>Compatibilidade de vídeo</h2></div></div>
-        <label>Preferência desta tela<select value={videoMode} onChange={event => setVideoMode(event.target.value as VideoMode)}><option value="auto">Automática</option><option value="original">Original</option><option value="optimized">Preferir versão otimizada</option></select></label>
-        <p>Na opção automática, o player usa os limites informados pelo dispositivo quando há uma cópia otimizada. A opção original não troca de arquivo; a opção otimizada prefere a cópia cadastrada na biblioteca. Sem cópia disponível, o original continua sendo exibido.</p>
+        <label>Preferência desta tela<select value={videoMode} onChange={event => setVideoMode(event.target.value as VideoMode)}><option value="auto">Automática (verificar dispositivo)</option><option value="full_hd">Limitar a Full HD e 5 Mb/s</option></select></label>
+        <p>O player Android verifica o formato do vídeo antes de iniciar a reprodução. A opção Full HD é indicada para dispositivos que anunciam suporte a 4K, mas não o reproduzem com estabilidade. Conteúdos incompatíveis nesta tela são ignorados e geram um aviso.</p>
         {supports4k === null && <small>Capacidade não reportada. É possível escolher a preferência manualmente.</small>}
       </div>
       <div className="simple-setting-card">

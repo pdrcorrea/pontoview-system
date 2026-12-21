@@ -49,7 +49,7 @@ import {
   type SeasonalCampaign,
 } from "../seasonalCampaigns";
 import type { Media, MediaType } from "../types";
-import { driveVideoTechnical, formatVideoTechnical, optimizedVideo, videoTechnical, videoWarnings, type DriveTechnicalFile } from "../lib/videoCompatibility";
+import { driveVideoTechnical, formatVideoTechnical, videoTechnical, videoWarnings, videoPolicyBlock, type DriveTechnicalFile } from "../lib/videoCompatibility";
 import "../webpage-security.css";
 import "./video-compatibility.css";
 
@@ -122,6 +122,7 @@ export function ContentReorganizedPage() {
   const [modal, setModal] = useState(false);
   const [editing, setEditing] = useState<Media | null>(null);
   const [analyzingVideo, setAnalyzingVideo] = useState(false);
+  const [compatibilityScreens, setCompatibilityScreens] = useState<Array<{ name: string; mode: unknown }>>([]);
   const [playlistMedia, setPlaylistMedia] = useState<Media | null>(null);
   const [newMedia, setNewMedia] = useState<Media[]>([]);
   const [playlistSuccess, setPlaylistSuccess] = useState<string | null>(null);
@@ -156,6 +157,18 @@ export function ContentReorganizedPage() {
   }, [organization]);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    let active = true;
+    setCompatibilityScreens([]);
+    if (!organization) return;
+    void supabase.from("screens").select("name,screen_settings(widget_settings)").eq("organization_id", organization.id).eq("is_active", true).then(result => {
+      if (!active || result.error) return;
+      const rows = (result.data || []) as unknown as Array<{ name: string; screen_settings: { widget_settings?: { video?: { mode?: unknown } } } | Array<{ widget_settings?: { video?: { mode?: unknown } } }> | null }>;
+      setCompatibilityScreens(rows.map(row => ({ name: row.name, mode: (Array.isArray(row.screen_settings) ? row.screen_settings[0] : row.screen_settings)?.widget_settings?.video?.mode })));
+    });
+    return () => { active = false; };
+  }, [organization?.id]);
+  const blockedScreens = (item: Media) => compatibilityScreens.filter(screen => videoPolicyBlock(videoTechnical(item.metadata), screen.mode)).map(screen => screen.name);
   useEffect(() => {
     if (!modal || source !== "drive") return;
     void preloadGoogleDrivePicker().catch(() => undefined);
@@ -405,16 +418,6 @@ export function ContentReorganizedPage() {
         end: data.end ? Number(data.end) : null,
       };
     }
-    if (editing.type === "drive_video") {
-      const selectedId = String(data.optimizedVideoId || "");
-      const metadata = { ...editing.metadata };
-      const candidate = items.find(item => item.id === selectedId && item.id !== editing.id && item.organization_id === editing.organization_id && item.type === "drive_video" && item.status === "ready");
-      if (selectedId && !candidate) { setBusy(false); setError("Escolha um vídeo disponível da mesma biblioteca."); return; }
-      if (candidate) {
-        metadata.optimized_video = { id: candidate.id, name: candidate.name, driveMimeType: candidate.drive_mime_type, driveFileId: candidate.drive_file_id, driveChecksum: candidate.drive_checksum || null, driveModifiedTime: candidate.drive_modified_time || null, technical: videoTechnical(candidate.metadata) };
-      } else delete metadata.optimized_video;
-      payload.metadata = metadata;
-    }
     const result = await supabase.from("media").update(payload).eq("id", editing.id).eq("organization_id", editing.organization_id);
     setBusy(false);
     if (result.error) setError(result.error.message);
@@ -607,6 +610,7 @@ export function ContentReorganizedPage() {
               <div className="media-info">
                 <b>{item.name}</b><span>{mediaLabel(item)}</span>
                 {item.type === "drive_video" && videoWarnings(videoTechnical(item.metadata)).length > 0 && <small className="pv-video-warning" title={videoWarnings(videoTechnical(item.metadata)).join(" · ")}>Compatibilidade: vídeo exigente</small>}
+                {item.type === "drive_video" && blockedScreens(item).length > 0 && <small className="pv-video-warning" title={blockedScreens(item).join(", ")}>Incompatível com {blockedScreens(item).length} tela(s) com limite configurado</small>}
                 <small className={item.online_required ? "requires-net" : "offline-ready"}>{item.online_required ? <><Wifi size={11} /> Requer internet</> : <>Disponível no cache</>}</small>
               </div>
               <div className="media-actions">
@@ -660,9 +664,9 @@ export function ContentReorganizedPage() {
               <strong>Compatibilidade de vídeo</strong>
               <p>{formatVideoTechnical(videoTechnical(editing.metadata)) || "Dados técnicos ainda não disponíveis."}</p>
               {videoWarnings(videoTechnical(editing.metadata)).length > 0 && <p className="pv-video-warning">{videoWarnings(videoTechnical(editing.metadata)).join(" · ")}. Pode exigir um dispositivo mais potente; o vídeo continua disponível.</p>}
+              {blockedScreens(editing).length > 0 && <p className="pv-video-warning">Não será reproduzido nas telas com limite configurado: {blockedScreens(editing).join(", ")}.</p>}
               <AsyncButton type="button" busy={analyzingVideo} className="btn secondary" onClick={() => void analyzeVideo()}>Atualizar dados técnicos</AsyncButton>
-              <label>Versão otimizada (opcional)<select name="optimizedVideoId" defaultValue={items.some(item => item.id === optimizedVideo(editing.metadata)?.id && item.status === "ready") ? optimizedVideo(editing.metadata)?.id : ""}><option value="">Nenhuma</option>{items.filter(item => item.id !== editing.id && item.type === "drive_video" && item.status === "ready").map(item => <option value={item.id} key={item.id}>{item.name}{videoWarnings(videoTechnical(item.metadata)).length ? " (vídeo exigente)" : ""}</option>)}</select></label>
-              <p>Adicione uma cópia mais leve ao Drive e à biblioteca, e selecione-a aqui. A seleção é feita por tela; o original é preservado.</p>
+              <p>O player verifica o formato e os limites configurados para cada tela antes de tentar reproduzir. Se o vídeo for incompatível, ele será ignorado e o motivo aparecerá nas telas do painel.</p>
             </div>}
             {editing.type !== "drive_video" && <label>Duração (segundos)<input name="duration" type="number" min="1" defaultValue={editing.duration_seconds || ""} required={editing.type !== "youtube"} /></label>}
             {editing.type === "youtube" && <><div className="form-row"><label>Volume<input name="volume" type="number" min="0" max="100" defaultValue={Number(editing.youtube_options?.volume ?? 100)} /></label><label>Início (seg)<input name="start" type="number" min="0" defaultValue={Number(editing.youtube_options?.start || 0)} /></label><label>Fim (seg)<input name="end" type="number" min="1" defaultValue={String(editing.youtube_options?.end || "")} /></label></div><div className="yt-options"><label><input name="controls" type="checkbox" defaultChecked={Boolean(editing.youtube_options?.controls)} /> Mostrar controles</label><label><input name="mute" type="checkbox" defaultChecked={Boolean(editing.youtube_options?.mute)} /> Iniciar silenciado</label></div></>}
