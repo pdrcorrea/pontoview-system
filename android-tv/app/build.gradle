@@ -2,16 +2,21 @@ plugins {
     id "com.android.application"
 }
 
+def compatibilityLab = project.hasProperty("pvCompatibilityLab") && project.property("pvCompatibilityLab") == "true"
+
 android {
     namespace "com.pontoview.telas"
     compileSdk 36
+    buildFeatures { buildConfig true }
 
     defaultConfig {
-        applicationId "com.pontoview.telas"
+        applicationId(compatibilityLab ? "com.pontoview.telas.compatlab" : "com.pontoview.telas")
         minSdk 24
         targetSdk 35
         versionCode 30005
-        versionName "3.0.0-beta5"
+        versionName(compatibilityLab ? "3.1.0-compatlab" : "3.0.0-beta5")
+        buildConfigField("boolean", "PV_COMPATIBILITY_LAB", compatibilityLab ? "true" : "false")
+        manifestPlaceholders = [pvBootEnabled: compatibilityLab ? "false" : "true", pvAppLabel: compatibilityLab ? "PontoView Compat Lab" : "PontoView telas."]
     }
 
     buildTypes {

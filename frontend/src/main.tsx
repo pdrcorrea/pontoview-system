@@ -11,7 +11,8 @@ import "./home-mobile-value-fix.css";
 const rootElement = document.getElementById("root");
 const PLAYER_HOSTS = new Set(["tv.pontoview.com.br"]);
 const isDownloadsRoute = /^\/downloads?\/?$/.test(window.location.pathname);
-const isDedicatedPlayer = PLAYER_HOSTS.has(window.location.hostname.toLowerCase()) && !isDownloadsRoute;
+const isCompatibilityPreviewPlayer = window.location.hostname === "experiment-video-compatibili.pontoview-system.pages.dev" && /^\/player(?:\/|$)/.test(window.location.pathname);
+const isDedicatedPlayer = (PLAYER_HOSTS.has(window.location.hostname.toLowerCase()) || isCompatibilityPreviewPlayer) && !isDownloadsRoute;
 
 function render(node: React.ReactNode) {
   if (!rootElement) return;

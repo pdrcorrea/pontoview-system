@@ -3,7 +3,7 @@ on:
   push:
     branches: ["experiment/video-compatibility-20261221"]
 permissions:
-  contents: read
+  contents: write
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -32,9 +32,17 @@ jobs:
           gradle-version: "9.6.0"
       - name: Compile Android capability bridge
         working-directory: android-tv
-        run: gradle :app:assembleDebug --stacktrace
+        run: gradle :app:assembleDebug -PpvCompatibilityLab=true --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: android-compatibility-lab
           path: android-tv/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
+      - name: Publish isolated APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          cp android-tv/app/build/outputs/apk/debug/app-debug.apk PontoView-Compat-Lab-v3.1.0.apk
+          sha256sum PontoView-Compat-Lab-v3.1.0.apk > PontoView-Compat-Lab-v3.1.0.sha256
+          gh release create android-compatlab-v3.1.0 --target "$GITHUB_SHA" --title "PontoView Compat Lab 3.1.0" --notes "Experimental; independent package. Opens the compatibility preview, not the production player. Pair a separate test screen. Boot receiver disabled." --prerelease PontoView-Compat-Lab-v3.1.0.apk PontoView-Compat-Lab-v3.1.0.sha256

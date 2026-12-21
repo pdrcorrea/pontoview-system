@@ -21,7 +21,8 @@ import android.widget.FrameLayout;
 import org.json.JSONObject;
 
 public class MainActivity extends Activity {
-    private static final String HOME_URL = "https://tv.pontoview.com.br/";
+    private static final String PREVIEW_HOST = "experiment-video-compatibili.pontoview-system.pages.dev";
+    private static final String HOME_URL = BuildConfig.PV_COMPATIBILITY_LAB ? "https://" + PREVIEW_HOST + "/player" : "https://tv.pontoview.com.br/";
     private WebView webView;
     private FrameLayout root;
     private FrameLayout nativeLayer;
@@ -166,6 +167,7 @@ public class MainActivity extends Activity {
         String host = uri.getHost();
         if (host == null) return false;
         host = host.toLowerCase();
+        if (BuildConfig.PV_COMPATIBILITY_LAB) return host.equals(PREVIEW_HOST);
         return host.equals("pontoview.com.br") || host.endsWith(".pontoview.com.br");
     }
 
@@ -174,8 +176,8 @@ public class MainActivity extends Activity {
         String script =
                 "(function(){" +
                 "window.__PV_NATIVE_SESSION=" + JSONObject.quote(nativeBridge.getSessionToken()) + ";" +
-                "window.__PV_NATIVE_APP_VERSION='3.0.0-beta5';" +
-                "window.dispatchEvent(new CustomEvent('pontoview-native-ready',{detail:{version:'3.0.0-beta5'}}));" +
+                "window.__PV_NATIVE_APP_VERSION=" + JSONObject.quote(BuildConfig.VERSION_NAME) + ";" +
+                "window.dispatchEvent(new CustomEvent('pontoview-native-ready',{detail:{version:" + JSONObject.quote(BuildConfig.VERSION_NAME) + "}}));" +
                 "})();";
         webView.evaluateJavascript(script, null);
         injectPlaybackCompatibility();
