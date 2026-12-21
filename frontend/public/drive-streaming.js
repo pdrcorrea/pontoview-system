@@ -144,7 +144,7 @@
   }
 
   async function ensureDriveVideoPlaying(video, allowMutedFallback = true) {
-    if (!isDriveVideo(video) || video.ended) return;
+    if (!video.isConnected || !isDriveVideo(video) || video.ended) return;
 
     try {
       await video.play();
@@ -194,7 +194,7 @@
   // leave the element paused without surfacing an error. Recover automatically.
   document.addEventListener("pause", (event) => {
     const video = event.target;
-    if (!isDriveVideo(video) || video.ended || video.readyState < 2) return;
+    if (!video.isConnected || !isDriveVideo(video) || video.ended || video.readyState < 2) return;
     scheduleAutoplay(video, 250, true);
   }, true);
 

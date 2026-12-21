@@ -49,7 +49,12 @@ import {
   type SeasonalCampaign,
 } from "../seasonalCampaigns";
 import type { Media, MediaType } from "../types";
+import { driveVideoTechnical, formatVideoTechnical, optimizedVideo, videoTechnical, videoWarnings, type DriveTechnicalFile } from "../lib/videoCompatibility";
 import "../webpage-security.css";
+import "./video-compatibility.css";
+
+type DriveImportFile = DriveTechnicalFile & { id: string; name: string; mimeType: string; connectionId?: string; modifiedTime?: string | null; md5Checksum?: string | null };
+const driveMetadata = (file: DriveImportFile) => file.mimeType.startsWith("video/") ? { video_technical: driveVideoTechnical(file) } : {};
 
 type Source = "youtube" | "drive" | "webpage" | "app" | "message";
 type Filter = "all" | MediaType | "panel";
@@ -116,6 +121,7 @@ export function ContentReorganizedPage() {
   const [search, setSearch] = useState("");
   const [modal, setModal] = useState(false);
   const [editing, setEditing] = useState<Media | null>(null);
+  const [analyzingVideo, setAnalyzingVideo] = useState(false);
   const [playlistMedia, setPlaylistMedia] = useState<Media | null>(null);
   const [newMedia, setNewMedia] = useState<Media[]>([]);
   const [playlistSuccess, setPlaylistSuccess] = useState<string | null>(null);
@@ -399,12 +405,37 @@ export function ContentReorganizedPage() {
         end: data.end ? Number(data.end) : null,
       };
     }
-    const result = await supabase.from("media").update(payload).eq("id", editing.id);
+    if (editing.type === "drive_video") {
+      const selectedId = String(data.optimizedVideoId || "");
+      const metadata = { ...editing.metadata };
+      const candidate = items.find(item => item.id === selectedId && item.id !== editing.id && item.organization_id === editing.organization_id && item.type === "drive_video" && item.status === "ready");
+      if (selectedId && !candidate) { setBusy(false); setError("Escolha um vídeo disponível da mesma biblioteca."); return; }
+      if (candidate) {
+        metadata.optimized_video = { id: candidate.id, name: candidate.name, driveMimeType: candidate.drive_mime_type, driveFileId: candidate.drive_file_id, driveChecksum: candidate.drive_checksum || null, driveModifiedTime: candidate.drive_modified_time || null, technical: videoTechnical(candidate.metadata) };
+      } else delete metadata.optimized_video;
+      payload.metadata = metadata;
+    }
+    const result = await supabase.from("media").update(payload).eq("id", editing.id).eq("organization_id", editing.organization_id);
     setBusy(false);
     if (result.error) setError(result.error.message);
     else { setEditing(null); await load(); }
   };
 
+  const analyzeVideo = async () => {
+    if (!editing || editing.type !== "drive_video" || !editing.drive_file_id || !organization || analyzingVideo) return;
+    setAnalyzingVideo(true); setError(null);
+    try {
+      const resolved = await invokeFunction<{ files: DriveImportFile[] }>("drive-files", { fileIds: [editing.drive_file_id], organizationId: organization.id, ...(editing.drive_connection_id ? { connectionId: editing.drive_connection_id } : {}) });
+      const file = resolved.files.find(f => f.id === editing.drive_file_id && f.mimeType.startsWith("video/"));
+      if (!file) throw new Error("Não foi possível obter os dados deste vídeo no Drive.");
+      const metadata = { ...editing.metadata, ...driveMetadata(file) };
+      const result = await supabase.from("media").update({ metadata, drive_modified_time: file.modifiedTime || editing.drive_modified_time || null, drive_checksum: file.md5Checksum || editing.drive_checksum || null }).eq("id", editing.id).eq("organization_id", organization.id).select().single();
+      if (result.error) throw result.error;
+      setEditing(current => current?.id === editing.id ? result.data as Media : current);
+      await load();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Dados técnicos indisponíveis."); }
+    finally { setAnalyzingVideo(false); }
+  };
   const isMobileDriveFlow = () => {
     const userAgent = navigator.userAgent || "";
     const iOS = /iPad|iPhone|iPod/i.test(userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -458,7 +489,7 @@ export function ContentReorganizedPage() {
     setBusy(true);
     setError(null);
     try {
-      const resolved = await invokeFunction<{ files: Array<{ id: string; name: string; mimeType: string; connectionId: string }> }>("drive-files", { fileIds, ...(connectionId ? { connectionId } : {}) });
+      const resolved = await invokeFunction<{ files: DriveImportFile[] }>("drive-files", { fileIds, organizationId: organization.id, ...(connectionId ? { connectionId } : {}) });
       const uniqueFiles = Array.from(new Map((resolved.files || []).map((file) => [file.id, file])).values());
       if (!uniqueFiles.length) throw new Error("Nenhum arquivo compatível foi selecionado.");
       const existingResult = await supabase.from("media").select("drive_file_id").eq("organization_id", organization.id).neq("status", "archived").in("drive_file_id", uniqueFiles.map((file) => file.id));
@@ -473,9 +504,10 @@ export function ContentReorganizedPage() {
         drive_connection_id: file.connectionId,
         drive_file_id: file.id,
         drive_mime_type: file.mimeType,
-        drive_modified_time: null,
-        drive_checksum: null,
+        drive_modified_time: file.modifiedTime || null,
+        drive_checksum: file.md5Checksum || null,
         thumbnail_url: null,
+        metadata: driveMetadata(file),
         duration_seconds: file.mimeType.startsWith("image/") ? 15 : null,
         online_required: false,
         created_by: user.id,
@@ -506,7 +538,8 @@ export function ContentReorganizedPage() {
       const selected = await openGoogleDrivePicker({ accessToken: token.accessToken, apiKey, appId });
       if (!selected.length) return;
       const uniqueFiles = Array.from(new Map(selected.map((file) => [file.id, file])).values());
-      const validated = await invokeFunction<{ files: Array<{ id: string; name: string; mimeType: string; modifiedTime?: string | null; md5Checksum?: string | null; connectionId?: string }> }>("drive-files", {
+      const validated = await invokeFunction<{ files: DriveImportFile[] }>("drive-files", {
+        organizationId: organization.id,
         fileIds: uniqueFiles.map((file) => file.id),
         connectionId: token.connectionId,
       });
@@ -527,6 +560,7 @@ export function ContentReorganizedPage() {
         drive_modified_time: file.modifiedTime || null,
         drive_checksum: file.md5Checksum || null,
         thumbnail_url: null,
+        metadata: driveMetadata(file),
         duration_seconds: file.mimeType.startsWith("image/") ? 15 : null,
         online_required: false,
         created_by: user.id,
@@ -572,6 +606,7 @@ export function ContentReorganizedPage() {
               </div>
               <div className="media-info">
                 <b>{item.name}</b><span>{mediaLabel(item)}</span>
+                {item.type === "drive_video" && videoWarnings(videoTechnical(item.metadata)).length > 0 && <small className="pv-video-warning" title={videoWarnings(videoTechnical(item.metadata)).join(" · ")}>Compatibilidade: vídeo exigente</small>}
                 <small className={item.online_required ? "requires-net" : "offline-ready"}>{item.online_required ? <><Wifi size={11} /> Requer internet</> : <>Disponível no cache</>}</small>
               </div>
               <div className="media-actions">
@@ -621,6 +656,14 @@ export function ContentReorganizedPage() {
         <Modal eyebrow="EDITAR CONTEÚDO" title={editing.name} onClose={() => setEditing(null)}>
           <form className="youtube-form" onSubmit={saveEdit}>
             <label>Nome<input name="name" required defaultValue={editing.name} /></label>
+            {editing.type === "drive_video" && <div className="pv-video-compatibility">
+              <strong>Compatibilidade de vídeo</strong>
+              <p>{formatVideoTechnical(videoTechnical(editing.metadata)) || "Dados técnicos ainda não disponíveis."}</p>
+              {videoWarnings(videoTechnical(editing.metadata)).length > 0 && <p className="pv-video-warning">{videoWarnings(videoTechnical(editing.metadata)).join(" · ")}. Pode exigir um dispositivo mais potente; o vídeo continua disponível.</p>}
+              <AsyncButton type="button" busy={analyzingVideo} className="btn secondary" onClick={() => void analyzeVideo()}>Atualizar dados técnicos</AsyncButton>
+              <label>Versão otimizada (opcional)<select name="optimizedVideoId" defaultValue={items.some(item => item.id === optimizedVideo(editing.metadata)?.id && item.status === "ready") ? optimizedVideo(editing.metadata)?.id : ""}><option value="">Nenhuma</option>{items.filter(item => item.id !== editing.id && item.type === "drive_video" && item.status === "ready").map(item => <option value={item.id} key={item.id}>{item.name}{videoWarnings(videoTechnical(item.metadata)).length ? " (vídeo exigente)" : ""}</option>)}</select></label>
+              <p>Adicione uma cópia mais leve ao Drive e à biblioteca, e selecione-a aqui. A seleção é feita por tela; o original é preservado.</p>
+            </div>}
             {editing.type !== "drive_video" && <label>Duração (segundos)<input name="duration" type="number" min="1" defaultValue={editing.duration_seconds || ""} required={editing.type !== "youtube"} /></label>}
             {editing.type === "youtube" && <><div className="form-row"><label>Volume<input name="volume" type="number" min="0" max="100" defaultValue={Number(editing.youtube_options?.volume ?? 100)} /></label><label>Início (seg)<input name="start" type="number" min="0" defaultValue={Number(editing.youtube_options?.start || 0)} /></label><label>Fim (seg)<input name="end" type="number" min="1" defaultValue={String(editing.youtube_options?.end || "")} /></label></div><div className="yt-options"><label><input name="controls" type="checkbox" defaultChecked={Boolean(editing.youtube_options?.controls)} /> Mostrar controles</label><label><input name="mute" type="checkbox" defaultChecked={Boolean(editing.youtube_options?.mute)} /> Iniciar silenciado</label></div></>}
             <FormMessage error={error} />

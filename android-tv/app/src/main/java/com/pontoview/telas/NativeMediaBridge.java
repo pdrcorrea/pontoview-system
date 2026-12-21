@@ -7,6 +7,8 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.net.Uri;
+import android.media.MediaCodecInfo;
+import android.media.MediaCodecList;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -144,6 +146,43 @@ public class NativeMediaBridge {
     @JavascriptInterface
     public String getVersion() {
         return "2.0.0-beta10";
+    }
+
+    private volatile String videoCapabilitiesJson;
+
+    @JavascriptInterface
+    public String getVideoCapabilities(String session) {
+        if (!validSession(session)) return "{}";
+        if (videoCapabilitiesJson != null) return videoCapabilitiesJson;
+        JSONArray decoders = new JSONArray();
+        try {
+            for (MediaCodecInfo info : new MediaCodecList(MediaCodecList.REGULAR_CODECS).getCodecInfos()) {
+                if (info.isEncoder()) continue;
+                if (Build.VERSION.SDK_INT >= 29 && info.isAlias()) continue;
+                for (String mime : info.getSupportedTypes()) {
+                    if (!"video/avc".equals(mime) && !"video/hevc".equals(mime) && !"video/x-vnd.on2.vp9".equals(mime) && !"video/av01".equals(mime)) continue;
+                    try {
+                        MediaCodecInfo.VideoCapabilities caps = info.getCapabilitiesForType(mime).getVideoCapabilities();
+                        if (caps == null || decoders.length() >= 24) continue;
+                        String name = info.getName();
+                        boolean hardware = Build.VERSION.SDK_INT >= 29 ? info.isHardwareAccelerated() :
+                                !(name.startsWith("OMX.google.") || name.startsWith("c2.android.") || name.startsWith("c2.google."));
+                        decoders.put(new JSONObject()
+                                .put("mime", mime)
+                                .put("name", name)
+                                .put("hardware", hardware)
+                                .put("fullHd30", caps.areSizeAndRateSupported(1920, 1080, 30d))
+                                .put("uhd30", caps.areSizeAndRateSupported(3840, 2160, 30d))
+                                .put("maxBitrate", caps.getBitrateRange().getUpper()));
+                    } catch (Exception ignored) { /* a malformed OEM codec must not break playback */ }
+                }
+            }
+            videoCapabilitiesJson = new JSONObject().put("androidSdk", Build.VERSION.SDK_INT)
+                    .put("decoders", decoders).toString();
+            return videoCapabilitiesJson;
+        } catch (Exception e) {
+            return "{}";
+        }
     }
 
     @JavascriptInterface

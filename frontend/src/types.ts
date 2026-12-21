@@ -42,6 +42,9 @@ export interface Media {
   online_required: boolean;
   thumbnail_url: string | null;
   drive_file_id: string | null;
+  drive_connection_id?: string | null;
+  drive_modified_time?: string | null;
+  drive_checksum?: string | null;
   drive_mime_type: string | null;
   youtube_video_id: string | null;
   youtube_options: Record<string, unknown>;
@@ -87,6 +90,7 @@ export interface ScreenStatus {
   player_version: string | null;
   screenshot_url: string | null;
   screenshot_at: string | null;
+  client_info?: Record<string, unknown> | null;
 }
 
 export interface OperatingPeriod {
@@ -126,6 +130,7 @@ export interface ScreenQrSettings {
   mode?: "fixed" | "rotate";
 }
 export interface ScreenWidgetSettings {
+  video?: { mode?: "auto" | "original" | "optimized" };
   qr?: ScreenQrSettings;
   clock?: { preset?: "classic" | "minimal" | "editorial" };
   weather?: { preset?: "complete" | "essential" | "forecast" };

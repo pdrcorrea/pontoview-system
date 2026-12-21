@@ -48,6 +48,8 @@ import {
 } from "../components/ui";
 import { defaultOperatingHours, normalizeOperatingHours, operatingHoursSummary, validOperatingPeriods } from "../lib/operatingHours";
 import { CURRENT_PLAYER_VERSION } from "../lib/playerVersion";
+import { parseDeviceVideoCapabilities, type VideoMode } from "../lib/videoCompatibility";
+import "./video-compatibility.css";
 import { invokeFunction, supabase } from "../lib/supabase";
 import type { OperatingHours, Playlist, Screen, ScreenRotation, ScreenSettings, ScreenStatus, WeatherLocation } from "../types";
 
@@ -142,7 +144,7 @@ export function ScreensSimplePage({ statusControl }: { statusControl?: ReactNode
     const [screenResult, playlistResult, groupResult, eventsResult] = await Promise.all([
       supabase
         .from("screens")
-        .select("id,organization_id,name,slug,orientation,rotation,default_playlist_id,is_active,settings_revision,reload_revision,screen_status(last_seen,current_media_id,current_playlist_id,player_version,screenshot_url,screenshot_at,checked_at,checked_connectivity),screen_settings(*)")
+        .select("id,organization_id,name,slug,orientation,rotation,default_playlist_id,is_active,settings_revision,reload_revision,screen_status(last_seen,current_media_id,current_playlist_id,player_version,screenshot_url,screenshot_at,checked_at,checked_connectivity,client_info),screen_settings(*)")
         .eq("organization_id", organization.id)
         .eq("is_active", true)
         .order("created_at", { ascending: false }),
@@ -760,6 +762,8 @@ function ScreenEditor({
               setRotation={setRotation}
               autoStart={settings.auto_start !== false}
               setAutoStart={(value) => setSettings((current) => ({ ...current, auto_start: value }))}
+              videoMode={settings.widget_settings.video?.mode || "auto"}
+              setVideoMode={mode => setSettings(current => ({ ...current, widget_settings: { ...current.widget_settings, video: { mode } } }))}
               reloadBusy={reloadBusy}
               requestReload={requestReload}
               onDeactivate={onDeactivate}
@@ -1422,6 +1426,8 @@ function AdvancedSettings({
   setRotation,
   autoStart,
   setAutoStart,
+  videoMode,
+  setVideoMode,
   reloadBusy,
   requestReload,
   onDeactivate,
@@ -1435,6 +1441,8 @@ function AdvancedSettings({
   setRotation: (value: ScreenRotation) => void;
   autoStart: boolean;
   setAutoStart: (value: boolean) => void;
+  videoMode: VideoMode;
+  setVideoMode: (value: VideoMode) => void;
   reloadBusy: boolean;
   requestReload: () => Promise<void>;
   onDeactivate: () => void;
@@ -1444,6 +1452,9 @@ function AdvancedSettings({
   online: boolean;
   currentPlaylistName: string;
 }) {
+  const capability = parseDeviceVideoCapabilities(status?.client_info?.videoCapabilities);
+  const avc = capability?.decoders.filter(decoder => decoder.mime === "video/avc" && decoder.hardware) || [];
+  const supports4k = avc.length ? avc.some(decoder => decoder.uhd30) : null;
   return (
     <>
       <ConfigIntro
@@ -1477,10 +1488,19 @@ function AdvancedSettings({
             <div><dt>Versão atual</dt><dd>{CURRENT_PLAYER_VERSION}</dd></div>
             <div><dt>Última sincronização</dt><dd>{timeAgo(status?.last_seen)}</dd></div>
             <div><dt>Giro</dt><dd>{rotationLabels[rotation]}</dd></div>
+            <div><dt>Decodificador H.264</dt><dd>{avc.length ? avc.map(d => d.name).join(", ") : "Não identificado"}</dd></div>
+            <div><dt>4K a 30 FPS (declarado)</dt><dd>{supports4k === null ? "Não identificado" : supports4k ? "Suportado" : "Não suportado"}</dd></div>
+            {avc.length > 0 && <div><dt>Bitrate declarado</dt><dd>{Math.round(Math.max(...avc.map(d => d.maxBitrate)) / 1_000_000)} Mb/s</dd></div>}
           </dl>
         </details>
       </div>
 
+      <div className="simple-setting-card pv-video-mode">
+        <div className="simple-setting-heading no-number"><div><h2>Compatibilidade de vídeo</h2></div></div>
+        <label>Preferência desta tela<select value={videoMode} onChange={event => setVideoMode(event.target.value as VideoMode)}><option value="auto">Automática</option><option value="original">Original</option><option value="optimized">Preferir versão otimizada</option></select></label>
+        <p>Na opção automática, o player usa os limites informados pelo dispositivo quando há uma cópia otimizada. A opção original não troca de arquivo; a opção otimizada prefere a cópia cadastrada na biblioteca. Sem cópia disponível, o original continua sendo exibido.</p>
+        {supports4k === null && <small>Capacidade não reportada. É possível escolher a preferência manualmente.</small>}
+      </div>
       <div className="simple-setting-card">
         <div className="simple-setting-heading no-number">
           <div><h2>A imagem ficou virada?</h2></div>

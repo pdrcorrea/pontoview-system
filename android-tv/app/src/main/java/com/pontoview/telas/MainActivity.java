@@ -202,7 +202,7 @@ public class MainActivity extends Activity {
                 "}catch(e){}" +
                 "var busy=false;" +
                 "function kick(){" +
-                "if(busy||v.ended)return;" +
+                "if(busy||v.ended||!v.isConnected)return;" +
                 "if(v.readyState<2)return;" +
                 "if(!v.paused)return;" +
                 "busy=true;" +
@@ -212,7 +212,7 @@ public class MainActivity extends Activity {
                 "Promise.resolve(p).then(function(){" +
                 "busy=false;" +
                 "setTimeout(function(){" +
-                "if(v.ended)return;" +
+                "if(v.ended||!v.isConnected)return;" +
                 "try{" +
                 "v.muted=false;" +
                 "var p2=v.play();" +

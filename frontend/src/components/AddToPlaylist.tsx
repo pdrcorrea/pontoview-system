@@ -4,10 +4,12 @@ import { AsyncButton, FormMessage, Modal } from "./ui";
 import { supabase } from "../lib/supabase";
 import type { Media, Playlist } from "../types";
 import "./add-to-playlist.css";
+import { videoTechnical, videoWarnings } from "../lib/videoCompatibility";
+import "../pages/video-compatibility.css";
 
 type PlaylistChoice = { playlist: Playlist; hasItem: boolean };
 
-type PlaylistMedia = Pick<Media, "id" | "name" | "type" | "duration_seconds">;
+type PlaylistMedia = Pick<Media, "id" | "name" | "type" | "duration_seconds"> & { metadata?: Media["metadata"] };
 
 export function AddToPlaylist({ media, mediaItems, organizationId, onClose, onSuccess, allowDuration = false }: {
   media?: PlaylistMedia;
@@ -93,6 +95,7 @@ export function AddToPlaylist({ media, mediaItems, organizationId, onClose, onSu
   return <Modal eyebrow="PLAYLISTS" title="Adicionar à playlist" onClose={onClose}>
     <div className="playlist-quick-add">
       <p className="playlist-quick-name">{files.length === 1 ? files[0].name : `${files.length} conteúdos adicionados à biblioteca`}</p>
+      {files.some(file => file.type === "drive_video" && videoWarnings(videoTechnical(file.metadata)).length > 0) && <div className="pv-video-compatibility pv-video-warning">Alguns vídeos possuem resolução ou bitrate elevados. Você pode adicioná-los normalmente; telas com limitações podem precisar de uma versão otimizada.</div>}
       {files.some((file) => file.type === "drive_image") && <label className="playlist-quick-duration">Tempo de exibição das imagens <select value={imageDuration} onChange={(event) => setImageDuration(Number(event.target.value))}><option value={5}>5 segundos</option><option value={10}>10 segundos</option><option value={15}>15 segundos</option><option value={30}>30 segundos</option><option value={60}>60 segundos</option></select></label>}
       {customDuration && <label className="playlist-quick-duration">Tempo de exibição do ambiente <select value={panelDuration} onChange={event=>setPanelDuration(Number(event.target.value))}>{[30,60,120,300,600,900,1800].map(seconds=><option key={seconds} value={seconds}>{seconds<60?seconds+" segundos":seconds/60+" min"}</option>)}</select></label>}
       <label className="inline-search"><Search size={17} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar playlist" /></label>

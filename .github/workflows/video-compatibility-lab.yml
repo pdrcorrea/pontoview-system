@@ -1,0 +1,40 @@
+name: Video compatibility lab
+on:
+  push:
+    branches: ["experiment/video-compatibility-20261221"]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Test compatibility rules
+        working-directory: frontend
+        run: node --experimental-strip-types tests/videoCompatibility.test.mjs
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.6.0"
+      - name: Compile Android capability bridge
+        working-directory: android-tv
+        run: gradle :app:assembleDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-compatibility-lab
+          path: android-tv/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14

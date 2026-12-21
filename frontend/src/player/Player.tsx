@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { isWithinOperatingHours } from "../lib/operatingHours";
 import { CURRENT_PLAYER_VERSION } from "../lib/playerVersion";
+import { makeOptimizedMedia, parseDeviceVideoCapabilities, shouldPreferOptimized, videoTechnical, type DeviceVideoCapabilities, type VideoMode } from "../lib/videoCompatibility";
 import { functionsUrl, supabase, supabasePublishableKey } from "../lib/supabase";
 import { isSeasonalCampaignActive, resolveSeasonalCampaign, seasonalCampaignRoute } from "../seasonalCampaigns";
 import type { PlayerManifest } from "../types";
@@ -563,7 +564,11 @@ export function PlayerPage() {
       localStorage.setItem(`pv_manifest_${activeDevice.screenId}`, JSON.stringify(next));
       const native = nativeBridgeContext();
       if (native) {
-        try { native.bridge.syncManifest(native.session, activeDevice.screenId, activeDevice.token, JSON.stringify(next)); } catch {}
+        try {
+          const mode = next.settings.widget_settings?.video?.mode || "auto";
+          const nativeManifest = { ...next, items: next.items.map(entry => ({ ...entry, media: preferredDriveMedia(entry.media, mode) })) };
+          native.bridge.syncManifest(native.session, activeDevice.screenId, activeDevice.token, JSON.stringify(nativeManifest));
+        } catch {}
       }
       setManifest(next); setConnected(true); setError(null); setIndex((current) => Math.min(current, Math.max(0, next.items.length - 1)));
       const stateResult = await supabase.rpc("get_player_state_v2", { p_screen_id: activeDevice.screenId, p_token: activeDevice.token, p_player_version: CURRENT_PLAYER_VERSION });
@@ -760,6 +765,7 @@ export function PlayerPage() {
           operating: currentOperating,
           nativeAppVersion: window.__PV_NATIVE_APP_VERSION || null,
           nativeDiagnostics: window.__PV_NATIVE_DIAGNOSTICS || null,
+          videoCapabilities: readNativeVideoCapabilities(),
           screenWakeLock: wakeLockStatus.current,
         },
       });
@@ -929,7 +935,7 @@ function PlayerLayout({ manifest, item, device, playbackCycle, canvasWidth, canv
     const next = manifest.items[(currentPosition + 1) % manifest.items.length];
     return next && (next.media.type === "drive_image" || next.media.type === "drive_video") ? next.media : null;
   }, [manifest.items, item?.itemId]);
-  const preloader = nextDriveMedia ? <DrivePreloader media={nextDriveMedia} device={device} /> : null;
+  const preloader = nextDriveMedia ? <DrivePreloader media={preferredDriveMedia(nextDriveMedia, widgetSettings.video?.mode || "auto")} device={device} /> : null;
   const mediaAspect = manifest.screen.orientation === "portrait" ? 9 / 16 : 16 / 9;
   const availableMediaWidth = settings.layout_mode === "lframe" ? canvasWidth * (1 - sideWidthPercent / 100) : canvasWidth;
   const availableMediaHeight = settings.layout_mode === "lframe" ? canvasHeight * (1 - barHeightPercent / 100) : canvasHeight;
@@ -943,7 +949,7 @@ function PlayerLayout({ manifest, item, device, playbackCycle, canvasWidth, canv
     width: `${Math.round(mediaWidth)}px`,
     height: `${Math.round(mediaHeight)}px`,
   };
-  const stage = <div className="player-media-frame" style={mediaFrameStyle}><div className={`pv-stage-transition ${settings.transition === "cut" ? "cut" : ""}`} key={`${item?.itemId || "standby"}-${playbackCycle}`}><MediaStage item={item} device={device} organization={manifest.organization} cacheRevision={Number(manifest.screen.reloadRevision || 0)} onEnd={onEnd} onError={onError} /></div></div>;
+  const stage = <div className="player-media-frame" style={mediaFrameStyle}><div className={`pv-stage-transition ${settings.transition === "cut" ? "cut" : ""}`} key={`${item?.itemId || "standby"}-${playbackCycle}`}><MediaStage item={item} device={device} organization={manifest.organization} cacheRevision={Number(manifest.screen.reloadRevision || 0)} videoMode={widgetSettings.video?.mode || "auto"} onEnd={onEnd} onError={onError} /></div></div>;
   if (settings.layout_mode !== "lframe") return <>{preloader}<main className="player-fullscreen player-media-host">{stage}</main></>;
   const currentNews = newsEntries.length ? newsEntries[newsIndex % newsEntries.length] : null;
   const currentInfo = footerInfo.length ? footerInfo[infoIndex % footerInfo.length] : null;
@@ -1079,11 +1085,12 @@ function messageDisplayMs(message: PlayerMessage) {
   return Math.round(Math.min(24, Math.max(8, readingSeconds)) * 1000);
 }
 
-function MediaStage({ item, device, organization, cacheRevision, onEnd, onError }: { item: ManifestItem | null; device: Device; organization: PlayerManifest["organization"]; cacheRevision: number; onEnd: () => void; onError: (detail: string) => void; }) {
+function MediaStage({ item, device, organization, cacheRevision, videoMode, onEnd, onError }: { item: ManifestItem | null; device: Device; organization: PlayerManifest["organization"]; cacheRevision: number; videoMode: VideoMode; onEnd: () => void; onError: (detail: string) => void; }) {
   if (!item) return <div className="player-standby"><span className="player-mark"><BrandMark /></span><h1>{organization.displayName}</h1><p>Aguardando conteúdo na playlist.</p></div>;
   const media = item.media; const duration = item.durationSeconds || media.durationSeconds || 15;
   if (media.type === "youtube" && media.youtubeVideoId) return <YouTubeStage videoId={media.youtubeVideoId} options={media.youtubeOptions} duration={duration} onEnd={onEnd} onError={onError} />;
-  if (media.type === "drive_image" || media.type === "drive_video") return <DriveStage media={media} duration={duration} device={device} onEnd={onEnd} onError={onError} />;
+  if (media.type === "drive_video") return <CompatibilityDriveStage media={media} mode={videoMode} duration={duration} device={device} onEnd={onEnd} onError={onError} />;
+  if (media.type === "drive_image") return <DriveStage media={media} duration={duration} device={device} onEnd={onEnd} onError={onError} />;
   const ambientSlug = media.type === "webpage" ? ambientSlugFromUrl(media.pageUrl) : null;
   if (ambientSlug) return <AmbientStage slug={ambientSlug} title={media.name} seconds={duration} onEnd={onEnd} onError={onError} />;
   if (media.type === "webpage" && media.pageUrl) return <WebpageStage url={cacheBustedUrl(media.pageUrl, cacheRevision)} title={media.name} seconds={duration} onEnd={onEnd} onError={onError} />;
@@ -1175,6 +1182,41 @@ function nativeBridgeContext(): NativeBridgeContext | null {
   const bridge = window.PontoViewNative;
   const session = window.__PV_NATIVE_SESSION;
   return bridge && session ? { bridge, session } : null;
+}
+
+let cachedVideoCapabilities: DeviceVideoCapabilities | null = null;
+function readNativeVideoCapabilities(): DeviceVideoCapabilities | null {
+  if (cachedVideoCapabilities) return cachedVideoCapabilities;
+  const native = nativeBridgeContext();
+  try {
+    if (!native?.bridge.getVideoCapabilities) return null;
+    const result = parseDeviceVideoCapabilities(JSON.parse(native.bridge.getVideoCapabilities(native.session)));
+    if (result) cachedVideoCapabilities = result;
+    return result;
+  } catch { return null; }
+}
+function preferredDriveMedia(media: ManifestItem["media"], mode: VideoMode) {
+  if (media.type !== "drive_video" || !shouldPreferOptimized(mode, videoTechnical(media.metadata), readNativeVideoCapabilities())) return media;
+  return makeOptimizedMedia(media) || media;
+}
+function CompatibilityDriveStage({ media, mode, duration, device, onEnd, onError }: { media: ManifestItem["media"]; mode: VideoMode; duration: number; device: Device; onEnd: () => void; onError: (detail: string) => void }) {
+  const optimized = makeOptimizedMedia(media);
+  // Start once per playlist cycle, avoid swapping on a heartbeat or clock update.
+  const [usingOptimized, setUsingOptimized] = useState(() => preferredDriveMedia(media, mode).id !== media.id);
+  const triedAlternative = useRef(false);
+  const selected = usingOptimized && optimized ? optimized : media;
+  const currentId = useRef(selected.id);
+  currentId.current = selected.id;
+  const handleError = (detail: string) => {
+    if (currentId.current !== selected.id) return;
+    if (mode !== "original" && optimized && !triedAlternative.current) {
+      triedAlternative.current = true;
+      setUsingOptimized(!usingOptimized);
+      return;
+    }
+    onError(detail);
+  };
+  return <DriveStage key={selected.id} media={selected} duration={duration} device={device} onEnd={onEnd} onError={handleError} />;
 }
 
 function useNativeBridgeContext() {
@@ -1505,7 +1547,7 @@ function AndroidLocalDriveVideoStage({ media, device, onEnd, onError, native }: 
       }
 
       const supportsFrameWatch = typeof (currentVideo as HTMLVideoElement & { requestVideoFrameCallback?: unknown }).requestVideoFrameCallback === "function";
-      const visualProgressAt = supportsFrameWatch ? Math.max(lastProgressAt, lastFrameAt) : lastProgressAt;
+      const visualProgressAt = supportsFrameWatch ? Math.min(lastProgressAt, lastFrameAt) : lastProgressAt;
       const stalledFor = now - visualProgressAt;
 
       if (now >= hardDeadline) {
@@ -2138,6 +2180,7 @@ declare global {
     __PV_NATIVE_DIAGNOSTICS?: Record<string, unknown>;
     PontoViewNative?: {
       getVersion: () => string;
+      getVideoCapabilities?: (session: string) => string;
       hasCachedVideo: (session: string, cacheKey: string) => boolean;
       hasCachedImage: (session: string, cacheKey: string) => boolean;
       preloadVideo: (session: string, streamUrl: string, cacheKey: string) => void;
