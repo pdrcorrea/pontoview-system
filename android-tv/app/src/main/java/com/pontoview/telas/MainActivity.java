@@ -1,6 +1,9 @@
 package com.pontoview.telas;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Context;
+import android.view.KeyEvent;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
@@ -28,6 +31,8 @@ public class MainActivity extends Activity {
     private NativeMediaBridge nativeBridge;
     private final Handler playerWatchdogHandler = new Handler(Looper.getMainLooper());
     private long watchdogReloadStartedAt = 0L;
+    private boolean backgrounded;
+    private boolean labMenuOpenedByHold;
     private final Runnable playerWatchdog = new Runnable() {
         @Override
         public void run() {
@@ -64,7 +69,7 @@ public class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         applyImmersiveMode();
         buildPlayer();
-        playerWatchdogHandler.postDelayed(playerWatchdog, 15_000L);
+        // Watchdog is started in onResume, not while the app is backgrounded.
     }
 
     private void buildPlayer() {
@@ -79,6 +84,7 @@ public class MainActivity extends Activity {
 
         nativeLayer = new FrameLayout(this);
         nativeLayer.setBackgroundColor(Color.TRANSPARENT);
+        nativeLayer.setVisibility(View.GONE);
         nativeLayer.setClipChildren(true);
         nativeLayer.setClipToPadding(true);
 
@@ -105,7 +111,7 @@ public class MainActivity extends Activity {
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        settings.setUserAgentString(settings.getUserAgentString() + " PontoViewTV/3.0.0-beta5");
+        settings.setUserAgentString(settings.getUserAgentString() + " PontoViewTV/4.2.0-renderlab");
 
         nativeBridge = new NativeMediaBridge(this, webView, nativeLayer);
         webView.addJavascriptInterface(nativeBridge, "PontoViewNative");
@@ -129,6 +135,7 @@ public class MainActivity extends Activity {
 
             @Override
             public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                if (nativeBridge != null) nativeBridge.resetForPage();
                 if (isTrustedTopLevelUrl(Uri.parse(url))) {
                     view.postDelayed(() -> injectNativeRuntime(), 150);
                 }
@@ -170,92 +177,106 @@ public class MainActivity extends Activity {
     }
 
     private void injectNativeRuntime() {
-        if (webView == null || nativeBridge == null) return;
+        if (webView == null || nativeBridge == null || webView.getUrl() == null
+                || !isTrustedTopLevelUrl(Uri.parse(webView.getUrl()))) return;
         String script =
                 "(function(){" +
                 "window.__PV_NATIVE_SESSION=" + JSONObject.quote(nativeBridge.getSessionToken()) + ";" +
-                "window.__PV_NATIVE_APP_VERSION='3.0.0-beta5';" +
-                "window.dispatchEvent(new CustomEvent('pontoview-native-ready',{detail:{version:'3.0.0-beta5'}}));" +
+                "window.__PV_NATIVE_APP_VERSION='4.2.0-renderlab';" +
+                "window.dispatchEvent(new CustomEvent('pontoview-native-ready',{detail:{version:'4.2.0-renderlab'}}));" +
                 "})();";
         webView.evaluateJavascript(script, null);
         injectPlaybackCompatibility();
     }
 
     private void injectPlaybackCompatibility() {
-        if (webView == null) return;
+        if (webView == null || webView.getUrl() == null
+                || !isTrustedTopLevelUrl(Uri.parse(webView.getUrl()))) return;
+        // Deliberately restricted to the player. No YouTube iframe manipulation and
+        // no global autoplay/unmute loop: the web player remains in control.
+        String script = "(function(){"
+                + "if(document.getElementById('pv-render-lab-style'))return;"
+                + "var s=document.createElement('style');s.id='pv-render-lab-style';"
+                + "s.textContent='.pv-player-runtime .pv-stage-transition{animation:none!important;transform:none!important;opacity:1!important;will-change:auto!important;}'"
+                + "+'.pv-player-runtime .pv-orientation-canvas:not(.rotated){left:0!important;right:0!important;top:0!important;bottom:0!important;margin:auto!important;transform:none!important;}'"
+                + "+'.pv-player-runtime .youtube-stage,.pv-player-runtime .youtube-stage iframe,.pv-player-runtime video{transform:none!important;will-change:auto!important;filter:none!important;}';"
+                + "(document.head||document.documentElement).appendChild(s);})();";
+        webView.evaluateJavascript(script, null);
+    }
 
-        String compatibilityScript =
-                "(function(){" +
-                "if(window.__PV_ANDROID_VIDEO_COMPAT_V4)return;" +
-                "window.__PV_ANDROID_VIDEO_COMPAT_V4=true;" +
-                "var tracked=new WeakSet();" +
-                "function prepare(v){" +
-                "if(!v||tracked.has(v))return;" +
-                "tracked.add(v);" +
-                "try{" +
-                "v.autoplay=true;" +
-                "v.setAttribute('autoplay','');" +
-                "v.setAttribute('playsinline','');" +
-                "v.playsInline=true;" +
-                "v.controls=false;" +
-                "v.removeAttribute('controls');" +
-                "}catch(e){}" +
-                "var busy=false;" +
-                "function kick(){" +
-                "if(busy||v.ended)return;" +
-                "if(v.readyState<2)return;" +
-                "if(!v.paused)return;" +
-                "busy=true;" +
-                "try{v.muted=true;}catch(e){}" +
-                "var p;" +
-                "try{p=v.play();}catch(e){busy=false;return;}" +
-                "Promise.resolve(p).then(function(){" +
-                "busy=false;" +
-                "setTimeout(function(){" +
-                "if(v.ended)return;" +
-                "try{" +
-                "v.muted=false;" +
-                "var p2=v.play();" +
-                "if(p2&&p2.catch)p2.catch(function(){" +
-                "try{v.muted=true;v.play();}catch(e){}" +
-                "});" +
-                "}catch(e){" +
-                "try{v.muted=true;v.play();}catch(x){}" +
-                "}" +
-                "},500);" +
-                "}).catch(function(){busy=false;});" +
-                "}" +
-                "['loadedmetadata','loadeddata','canplay','canplaythrough','stalled'].forEach(function(ev){" +
-                "v.addEventListener(ev,kick,{passive:true});" +
-                "});" +
-                "v.addEventListener('pause',function(){if(!v.ended)setTimeout(kick,250);},{passive:true});" +
-                "kick();" +
-                "}" +
-                "function scan(){" +
-                "try{document.querySelectorAll('video').forEach(prepare);}catch(e){}" +
-                "}" +
-                "scan();" +
-                "var mo=new MutationObserver(scan);" +
-                "try{mo.observe(document.documentElement||document,{subtree:true,childList:true});}catch(e){}" +
-                "setInterval(function(){" +
-                "scan();" +
-                "try{" +
-                "document.querySelectorAll('video').forEach(function(v){" +
-                "if(!v.ended&&v.paused&&v.readyState>=2){" +
-                "try{v.muted=true;v.play();}catch(e){}" +
-                "}" +
-                "});" +
-                "}catch(e){}" +
-                "},1200);" +
-                "})();";
+    @Override
+    protected void onResume() {
+        super.onResume();
+        playerWatchdogHandler.removeCallbacks(playerWatchdog);
+        watchdogReloadStartedAt = 0L;
+        if (webView != null) {
+            webView.onResume();
+            if (backgrounded) webView.loadUrl(HOME_URL);
+        }
+        backgrounded = false;
+        playerWatchdogHandler.postDelayed(playerWatchdog, 15_000L);
+    }
 
-        webView.evaluateJavascript(compatibilityScript, null);
-        webView.postDelayed(() -> {
-            if (webView != null) webView.evaluateJavascript(compatibilityScript, null);
-        }, 1000);
-        webView.postDelayed(() -> {
-            if (webView != null) webView.evaluateJavascript(compatibilityScript, null);
-        }, 3000);
+    @Override
+    protected void onPause() {
+        playerWatchdogHandler.removeCallbacks(playerWatchdog);
+        backgrounded = true;
+        if (nativeBridge != null) nativeBridge.resetForPage();
+        if (webView != null) {
+            webView.stopLoading();
+            webView.loadUrl("about:blank");
+            webView.onPause();
+        }
+        super.onPause();
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (event.getKeyCode() == KeyEvent.KEYCODE_MENU && event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+            showLabMenu();
+            return true;
+        }
+        if (event.getKeyCode() == KeyEvent.KEYCODE_DPAD_CENTER || event.getKeyCode() == KeyEvent.KEYCODE_ENTER) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() >= 3) {
+                if (!labMenuOpenedByHold) {
+                    labMenuOpenedByHold = true;
+                    showLabMenu();
+                }
+                return true;
+            }
+            if (event.getAction() == KeyEvent.ACTION_UP && labMenuOpenedByHold) {
+                labMenuOpenedByHold = false;
+                return true;
+            }
+            if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) labMenuOpenedByHold = false;
+        }
+        return super.dispatchKeyEvent(event);
+    }
+
+    private void showLabMenu() {
+        final android.content.SharedPreferences prefs = getSharedPreferences("render_lab", Context.MODE_PRIVATE);
+        boolean texture = prefs.getBoolean("texture_surface", false);
+        String webVersion = "desconhecido";
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            android.content.pm.PackageInfo packageInfo = WebView.getCurrentWebViewPackage();
+            if (packageInfo != null) webVersion = packageInfo.versionName;
+        }
+        String nativeStatus = nativeBridge == null ? "sem ponte nativa" : nativeBridge.labDiagnostic();
+        new AlertDialog.Builder(this)
+                .setTitle("PontoView Render Lab 4.2")
+                .setMessage("Superfície: " + (texture ? "TextureView" : "SurfaceView")
+                        + "\nWebView: " + webVersion + "\n" + nativeStatus)
+                .setPositiveButton(texture ? "Usar SurfaceView" : "Usar TextureView", (dialog, which) -> {
+                    prefs.edit().putBoolean("texture_surface", !texture).apply();
+                    if (nativeBridge != null) nativeBridge.resetForPage();
+                    if (webView != null) webView.reload();
+                })
+                .setNeutralButton("Recarregar", (dialog, which) -> {
+                    if (nativeBridge != null) nativeBridge.resetForPage();
+                    if (webView != null) webView.reload();
+                })
+                .setNegativeButton("Fechar", null)
+                .show();
     }
 
     private void applyImmersiveMode() {
@@ -299,10 +320,13 @@ public class MainActivity extends Activity {
         playerWatchdogHandler.removeCallbacks(playerWatchdog);
         if (nativeBridge != null) nativeBridge.release();
         if (webView != null) {
-            webView.removeJavascriptInterface("PontoViewNative");
-            webView.stopLoading();
-            webView.destroy();
+            WebView oldView = webView;
+            webView = null;
+            oldView.removeJavascriptInterface("PontoViewNative");
+            oldView.stopLoading();
+            oldView.destroy();
         }
+        nativeBridge = null;
         super.onDestroy();
     }
 }

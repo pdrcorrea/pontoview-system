@@ -13,6 +13,8 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.SurfaceView;
+import android.view.TextureView;
+import android.app.ActivityManager;
 import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
@@ -84,6 +86,12 @@ public class NativeMediaBridge {
     private volatile boolean watchdogVideoActive = false;
     private final ExecutorService imageExecutor = Executors.newFixedThreadPool(2);
     private final ExecutorService preloadExecutor = Executors.newSingleThreadExecutor();
+    private volatile String requestedPlaybackId = "";
+    private volatile String requestedImageId = "";
+    private volatile boolean released;
+    private long renderAttempt;
+    private volatile String lastDiagnosticState = "idle";
+    private volatile long lastDiagnosticAt = SystemClock.elapsedRealtime();
     private final Set<String> preloadingVideos = ConcurrentHashMap.newKeySet();
     private final Set<String> preloadingImages = ConcurrentHashMap.newKeySet();
 
@@ -97,9 +105,12 @@ public class NativeMediaBridge {
     private ExoPlayer player;
     private AspectRatioFrameLayout videoFrame;
     private SurfaceView surfaceView;
+    private TextureView textureView;
     private ImageView imageView;
     private final Handler videoWatchdog = new Handler(Looper.getMainLooper());
     private Runnable firstFrameTimeout;
+    private Runnable playbackProgressWatchdog;
+    private View decoderCover;
     private boolean firstFrameRendered;
     private String activeVideoId;
     private String activeImageId;
@@ -129,12 +140,12 @@ public class NativeMediaBridge {
                 .setUserAgent("PontoViewTV/2.0.0-beta10")
                 .setConnectTimeoutMs(15000)
                 .setReadTimeoutMs(60000)
-                .setAllowCrossProtocolRedirects(true);
+                .setAllowCrossProtocolRedirects(false);
 
         cacheDataSourceFactory = new CacheDataSource.Factory()
                 .setCache(videoCache)
                 .setUpstreamDataSourceFactory(upstream)
-                .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR);
+                .setFlags(CacheDataSource.FLAG_BLOCK_ON_CACHE | CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR);
     }
 
     public String getSessionToken() {
@@ -143,7 +154,8 @@ public class NativeMediaBridge {
 
     @JavascriptInterface
     public String getVersion() {
-        return "2.0.0-beta10";
+        // Compatibility protocol recognized by the deployed frontend. Actual APK: 4.2.0-renderlab.
+        return "4.0.0-lab1";
     }
 
     @JavascriptInterface
@@ -220,6 +232,7 @@ public class NativeMediaBridge {
                 JSONArray items = manifest.optJSONArray("items");
                 if (items == null) return;
                 for (int i = 0; i < items.length(); i++) {
+                    if (released || Thread.currentThread().isInterrupted()) return;
                     JSONObject row = items.optJSONObject(i);
                     JSONObject media = row != null ? row.optJSONObject("media") : null;
                     if (media == null) continue;
@@ -232,12 +245,13 @@ public class NativeMediaBridge {
                     }
                     if (empty(revision) || "null".equalsIgnoreCase(revision)) revision = "latest";
                     String cacheKey = screenId + ":" + mediaId + ":" + revision;
-                    if ("drive_video".equals(type) && hasCachedVideo(session, cacheKey)) continue;
-                    if ("drive_image".equals(type) && hasCachedImage(session, cacheKey)) continue;
+                    // Video data is fetched on demand with Media3's bounded disk cache.
+                    // Avoid eagerly downloading every Drive video (and competing for bandwidth).
+                    if ("drive_video".equals(type)) continue;
+                    if (hasCachedImage(session, cacheKey)) continue;
                     String streamUrl = requestDriveTicket(screenId, token, mediaId);
                     if (empty(streamUrl)) continue;
-                    if ("drive_video".equals(type)) cacheVideoFully(streamUrl, cacheKey);
-                    else ensureOptimizedImage(streamUrl, cacheKey, Math.max(1280, Math.max(webView.getWidth(), webView.getHeight())));
+                    ensureOptimizedImage(streamUrl, cacheKey, Math.max(1280, Math.max(webView.getWidth(), webView.getHeight())));
                 }
             } catch (Exception e) {
                 Log.w(TAG, "Manifest sync failed", e);
@@ -340,7 +354,17 @@ public class NativeMediaBridge {
             file.setLastModified(System.currentTimeMillis());
             return true;
         }
-        return false;
+        return hasCompleteSpanCache(cacheKey);
+    }
+
+    private boolean hasCompleteSpanCache(String cacheKey) {
+        if (released) return false;
+        try {
+            long length = ContentMetadata.getContentLength(videoCache.getContentMetadata(cacheKey));
+            return length > 0 && videoCache.isCached(cacheKey, 0, length);
+        } catch (Exception ignored) {
+            return false;
+        }
     }
 
     @JavascriptInterface
@@ -490,7 +514,7 @@ public class NativeMediaBridge {
         try {
             JSONObject json = new JSONObject();
             json.put("version", getVersion());
-            json.put("videoBytes", directoryBytes(videoLibraryDir));
+            json.put("videoBytes", directoryBytes(videoLibraryDir) + videoCache.getCacheSpace());
             json.put("videoLimitBytes", VIDEO_CACHE_BYTES);
             json.put("imageBytes", directoryBytes(imageCacheDir));
             json.put("imageLimitBytes", IMAGE_CACHE_BYTES);
@@ -506,9 +530,14 @@ public class NativeMediaBridge {
         if (hasCachedVideo(session, cacheKey) || !preloadingVideos.add(cacheKey)) return;
         preloadExecutor.execute(() -> {
             try {
-                cacheVideoFully(streamUrl, cacheKey);
+                if (released) return;
+                // Only prefetch an initial 1 MiB; actual playback fills the same disk cache.
+                // The shared key and blocking flag avoid concurrent duplicate range reads.
+                DataSpec spec = new DataSpec.Builder().setUri(Uri.parse(streamUrl))
+                        .setKey(cacheKey).setLength(1024L * 1024L).build();
+                new CacheWriter(cacheDataSourceFactory.createDataSource(), spec, null, null).cache();
             } catch (Exception error) {
-                Log.w(TAG, "Video preload failed", error);
+                Log.w(TAG, "Video prefetch incomplete", error);
             } finally {
                 preloadingVideos.remove(cacheKey);
             }
@@ -539,123 +568,159 @@ public class NativeMediaBridge {
             double viewportWidth, double viewportHeight, boolean muted, double volume
     ) {
         if (!validSession(session) || empty(cacheKey) || empty(playbackId)) return;
-
-        Runnable startLocal = () -> {
-            File localFile = videoFile(cacheKey);
-            if (!localFile.exists() || localFile.length() <= 0) {
-                sendError(playbackId, "native_video_file_missing");
-                return;
-            }
-            localFile.setLastModified(System.currentTimeMillis());
-            startMedia3(localFile, playbackId, x, y, width, height, rotation, viewportWidth, viewportHeight, muted, volume);
-        };
-
-        if (hasCachedVideo(session, cacheKey)) {
-            startLocal.run();
+        requestedPlaybackId = playbackId;
+        requestedImageId = "";
+        File file = videoFile(cacheKey);
+        boolean local = file.exists() && file.length() > 0;
+        boolean cached = !local && hasCompleteSpanCache(cacheKey);
+        if (!local && !cached && !validHttpsUrl(streamUrl)) {
+            sendError(playbackId, "native_video_stream_url_missing");
             return;
         }
-
-        if (!validHttpsUrl(streamUrl)) {
-            sendError(playbackId, "native_video_download_url_missing");
-            return;
-        }
-
-        preloadExecutor.execute(() -> {
-            try {
-                sendDiagnostics(playbackId, "downloading_full_file", 0, 0);
-                cacheVideoFully(streamUrl, cacheKey);
-                startLocal.run();
-            } catch (Exception e) {
-                Log.w(TAG, "Full video download failed", e);
-                sendError(playbackId, "native_video_full_download_failed");
-            }
-        });
+        if (local) file.setLastModified(System.currentTimeMillis());
+        // Cache-only playback must never try to fetch its synthetic URL from the internet.
+        Uri uri = local ? Uri.fromFile(file) : validHttpsUrl(streamUrl)
+                ? Uri.parse(streamUrl) : Uri.parse("https://local.pontoview.invalid/native/" + sha256(cacheKey));
+        boolean cacheOnly = cached && !validHttpsUrl(streamUrl);
+        boolean preferredTexture = activity.getSharedPreferences("render_lab", Context.MODE_PRIVATE)
+                .getBoolean("texture_surface", false);
+        startMedia3(uri, cacheKey, local, cacheOnly, playbackId, x, y, width, height, rotation,
+                viewportWidth, viewportHeight, muted, volume, preferredTexture, false);
     }
 
     private void startMedia3(
-            File localFile,
-            String playbackId,
+            Uri uri, String cacheKey, boolean local, boolean cacheOnly, String playbackId,
             double x, double y, double width, double height, double rotation,
-            double viewportWidth, double viewportHeight,
-            boolean muted, double volume
+            double viewportWidth, double viewportHeight, boolean muted, double volume,
+            boolean useTexture, boolean retried
     ) {
         main.post(() -> {
+            if (released || !playbackId.equals(requestedPlaybackId)) return;
             stopVideoInternal();
             stopImageInternal();
-
             activeVideoId = playbackId;
+            final long attempt = ++renderAttempt;
             firstFrameRendered = false;
+            sendDiagnostics(playbackId, useTexture ? "media3_texture_start" : "media3_surface_start", 0, 0);
 
             videoFrame = new AspectRatioFrameLayout(activity);
             videoFrame.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
             videoFrame.setBackgroundColor(Color.BLACK);
-
-            surfaceView = new SurfaceView(activity);
-            surfaceView.setBackgroundColor(Color.BLACK);
-            videoFrame.addView(surfaceView, new FrameLayout.LayoutParams(
-                    FrameLayout.LayoutParams.MATCH_PARENT,
-                    FrameLayout.LayoutParams.MATCH_PARENT
-            ));
+            FrameLayout.LayoutParams fill = new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
+            // SurfaceView is the efficient TV-first route. TextureView is an alternate composition
+            // path for devices with a faulty hardware overlay or with rotated output.
+            if (useTexture) {
+                textureView = new TextureView(activity);
+                videoFrame.addView(textureView, fill);
+            } else {
+                surfaceView = new SurfaceView(activity);
+                videoFrame.addView(surfaceView, fill);
+            }
+            decoderCover = new View(activity);
+            decoderCover.setBackgroundColor(Color.BLACK);
+            videoFrame.addView(decoderCover, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
             nativeLayer.addView(videoFrame);
             applyBounds(videoFrame, x, y, width, height, rotation, viewportWidth, viewportHeight);
             nativeLayer.setVisibility(View.VISIBLE);
 
-            DefaultDataSource.Factory localDataSource = new DefaultDataSource.Factory(activity);
-            DefaultRenderersFactory renderersFactory = new DefaultRenderersFactory(activity)
+            DefaultRenderersFactory renderers = new DefaultRenderersFactory(activity)
                     .setEnableDecoderFallback(true);
+            androidx.media3.datasource.DataSource.Factory datasource = local
+                    ? new DefaultDataSource.Factory(activity)
+                    : cacheOnly ? new CacheDataSource.Factory().setCache(videoCache)
+                            .setFlags(CacheDataSource.FLAG_BLOCK_ON_CACHE)
+                    : cacheDataSourceFactory;
 
-            player = new ExoPlayer.Builder(activity, renderersFactory)
-                    .setMediaSourceFactory(new DefaultMediaSourceFactory(localDataSource))
-                    .build();
-            player.setVideoSurfaceView(surfaceView);
-            player.setVolume(muted ? 0f : clampVolume(volume));
-            player.addListener(new Player.Listener() {
-                @Override
-                public void onPlaybackStateChanged(int state) {
-                    if (!playbackId.equals(activeVideoId)) return;
-                    if (state == Player.STATE_READY) {
-                        sendDiagnostics(playbackId, "media3_ready", 0, 0);
-                    } else if (state == Player.STATE_ENDED) {
-                        sendEnded(playbackId);
-                    }
-                }
-
-                @Override
-                public void onRenderedFirstFrame() {
-                    if (!playbackId.equals(activeVideoId)) return;
-                    firstFrameRendered = true;
-                    if (firstFrameTimeout != null) videoWatchdog.removeCallbacks(firstFrameTimeout);
-                    sendDiagnostics(playbackId, "media3_first_frame", 0, 0);
-                }
-
-                @Override
-                public void onPlayerError(PlaybackException error) {
-                    if (!playbackId.equals(activeVideoId)) return;
-                    sendDiagnostics(playbackId, "media3_error_" + error.errorCode, 0, 0);
-                    sendError(playbackId, "media3_error_" + error.errorCode);
-                }
-
-                @Override
-                public void onVideoSizeChanged(VideoSize size) {
-                    if (!playbackId.equals(activeVideoId)) return;
-                    if (size.height > 0 && videoFrame != null) {
-                        videoFrame.setAspectRatio((size.width * size.pixelWidthHeightRatio) / size.height);
-                    }
-                    sendDiagnostics(playbackId, "media3_video_size", size.width, size.height);
+            java.util.function.Consumer<String> failure = detail -> main.post(() -> {
+                if (released || attempt != renderAttempt || !playbackId.equals(activeVideoId) || !playbackId.equals(requestedPlaybackId)) return;
+                sendDiagnostics(playbackId, detail, 0, 0);
+                stopVideoInternal();
+                if (!retried && !detail.equals("media3_stalled")) {
+                    startMedia3(uri, cacheKey, local, cacheOnly, playbackId, x, y, width, height, rotation,
+                            viewportWidth, viewportHeight, muted, volume, !useTexture, true);
+                } else {
+                    requestedPlaybackId = "";
+                    sendError(playbackId, detail);
                 }
             });
+            try {
+                final ExoPlayer instance = new ExoPlayer.Builder(activity, renderers)
+                        .setMediaSourceFactory(new DefaultMediaSourceFactory(datasource)).build();
+                player = instance;
+                if (useTexture) instance.setVideoTextureView(textureView);
+                else instance.setVideoSurfaceView(surfaceView);
+                instance.setVolume(muted ? 0f : clampVolume(volume));
+                instance.addListener(new Player.Listener() {
+                    @Override public void onPlaybackStateChanged(int state) {
+                        if (instance != player || !playbackId.equals(activeVideoId)) return;
+                        if (state == Player.STATE_READY) sendDiagnostics(playbackId, "media3_ready", 0, 0);
+                        else if (state == Player.STATE_ENDED) {
+                            requestedPlaybackId = "";
+                            stopVideoInternal();
+                            sendEnded(playbackId);
+                        }
+                    }
 
-            MediaItem item = new MediaItem.Builder().setUri(Uri.fromFile(localFile)).build();
-            player.setMediaItem(item);
-            player.prepare();
-            player.play();
+                    @Override public void onRenderedFirstFrame() {
+                        if (instance != player || !playbackId.equals(activeVideoId)) return;
+                        firstFrameRendered = true;
+                        if (firstFrameTimeout != null) videoWatchdog.removeCallbacks(firstFrameTimeout);
+                        if (decoderCover != null) decoderCover.setVisibility(View.GONE);
+                        sendDiagnostics(playbackId, useTexture ? "media3_first_frame_texture" : "media3_first_frame_surface", 0, 0);
+                    }
 
-            firstFrameTimeout = () -> {
-                if (!playbackId.equals(activeVideoId) || firstFrameRendered) return;
-                sendDiagnostics(playbackId, "media3_no_first_frame", 0, 0);
-                sendError(playbackId, "media3_no_first_frame");
-            };
-            videoWatchdog.postDelayed(firstFrameTimeout, 8000);
+                    @Override public void onPlayerError(PlaybackException error) {
+                        if (instance != player || !playbackId.equals(activeVideoId)) return;
+                        Log.w(TAG, "Media3 playback error code " + error.errorCode);
+                        failure.accept("media3_error_" + error.errorCode);
+                    }
+
+                    @Override public void onVideoSizeChanged(VideoSize size) {
+                        if (instance != player || !playbackId.equals(activeVideoId)) return;
+                        if (size.height > 0 && videoFrame != null) {
+                            videoFrame.setAspectRatio((size.width * size.pixelWidthHeightRatio) / size.height);
+                        }
+                        sendDiagnostics(playbackId, "media3_video_size", size.width, size.height);
+                    }
+                });
+                MediaItem.Builder item = new MediaItem.Builder().setUri(uri);
+                if (!local) item.setCustomCacheKey(cacheKey);
+                instance.setMediaItem(item.build());
+                instance.prepare();
+                instance.play();
+
+                firstFrameTimeout = () -> {
+                    if (instance != player || firstFrameRendered) return;
+                    failure.accept("media3_no_first_frame");
+                };
+                videoWatchdog.postDelayed(firstFrameTimeout, 10_000L);
+
+                // No unbounded buffering/stalled playback. READY without a first frame is not enough.
+                final long[] lastProgress = {SystemClock.elapsedRealtime()};
+                final long[] lastPosition = {-1L};
+                playbackProgressWatchdog = new Runnable() {
+                    @Override public void run() {
+                        if (instance != player || !playbackId.equals(activeVideoId)) return;
+                        long now = SystemClock.elapsedRealtime();
+                        long position = instance.getCurrentPosition();
+                        if (firstFrameRendered && position > lastPosition[0] + 120L) {
+                            lastPosition[0] = position;
+                            lastProgress[0] = now;
+                        }
+                        if (now - lastProgress[0] > 22_000L) {
+                            failure.accept("media3_stalled");
+                            return;
+                        }
+                        videoWatchdog.postDelayed(this, 2000L);
+                    }
+                };
+                videoWatchdog.postDelayed(playbackProgressWatchdog, 2000L);
+            } catch (Exception error) {
+                Log.w(TAG, "Native renderer setup failed", error);
+                failure.accept("media3_setup_failed");
+            }
         });
     }
 
@@ -674,6 +739,8 @@ public class NativeMediaBridge {
             double viewportHeight
     ) {
         if (!validSession(session) || empty(cacheKey) || empty(playbackId)) return;
+        requestedImageId = playbackId;
+        requestedPlaybackId = "";
         boolean cached = hasCachedImage(session, cacheKey);
         if (!cached && !validHttpsUrl(streamUrl)) {
             sendError(playbackId, "native_image_not_cached");
@@ -681,6 +748,7 @@ public class NativeMediaBridge {
         }
 
         main.post(() -> {
+            if (released || !playbackId.equals(requestedImageId)) return;
             stopVideoInternal();
             stopImageInternal();
 
@@ -702,7 +770,7 @@ public class NativeMediaBridge {
                 if (bitmap == null) throw new IllegalStateException("optimized_image_decode_failed");
                 optimized.setLastModified(System.currentTimeMillis());
                 main.post(() -> {
-                    if (!playbackId.equals(activeImageId) || imageView == null) {
+                    if (released || !playbackId.equals(requestedImageId) || !playbackId.equals(activeImageId) || imageView == null) {
                         bitmap.recycle();
                         return;
                     }
@@ -741,14 +809,18 @@ public class NativeMediaBridge {
 
     @JavascriptInterface
     public void stopVideo(String session, String playbackId) {
-        if (!validSession(session) || !playbackId.equals(activeVideoId)) return;
-        main.post(this::stopVideoInternal);
+        if (!validSession(session) || empty(playbackId)) return;
+        if (playbackId.equals(requestedPlaybackId)) requestedPlaybackId = "";
+        main.post(() -> {
+            if (playbackId.equals(activeVideoId)) stopVideoInternal();
+        });
     }
 
     @JavascriptInterface
     public void stopImage(String session, String playbackId) {
-        if (!validSession(session) || !playbackId.equals(activeImageId)) return;
-        main.post(this::stopImageInternal);
+        if (!validSession(session) || empty(playbackId)) return;
+        if (playbackId.equals(requestedImageId)) requestedImageId = "";
+        main.post(() -> { if (playbackId.equals(activeImageId)) stopImageInternal(); });
     }
 
     private File ensureOptimizedImage(String streamUrl, String cacheKey, int targetMax) throws Exception {
@@ -901,7 +973,13 @@ public class NativeMediaBridge {
     }
 
     private void stopVideoInternal() {
+        ++renderAttempt;
         activeVideoId = null;
+        if (playbackProgressWatchdog != null) {
+            videoWatchdog.removeCallbacks(playbackProgressWatchdog);
+            playbackProgressWatchdog = null;
+        }
+        decoderCover = null;
         if (firstFrameTimeout != null) {
             videoWatchdog.removeCallbacks(firstFrameTimeout);
             firstFrameTimeout = null;
@@ -910,13 +988,15 @@ public class NativeMediaBridge {
         if (player != null) {
             try {
                 if (surfaceView != null) player.clearVideoSurfaceView(surfaceView);
-                player.stop();
-                player.release();
+                if (textureView != null) player.clearVideoTextureView(textureView);
             } catch (Exception ignored) {}
+            try { player.stop(); } catch (Exception ignored) {}
+            try { player.release(); } catch (Exception ignored) {}
         }
         player = null;
 
         surfaceView = null;
+        textureView = null;
         if (videoFrame != null) nativeLayer.removeView(videoFrame);
         videoFrame = null;
         updateNativeLayerVisibility();
@@ -945,12 +1025,16 @@ public class NativeMediaBridge {
     }
 
     private void sendDiagnostics(String playbackId, String state, int width, int height) {
+        lastDiagnosticState = state;
+        lastDiagnosticAt = SystemClock.elapsedRealtime();
+        Log.i(TAG, "RenderLab: " + state + " " + width + "x" + height);
         try {
             JSONObject payload = new JSONObject();
             payload.put("state", state);
             payload.put("width", width);
             payload.put("height", height);
-            payload.put("videoCacheBytes", directoryBytes(videoLibraryDir));
+            payload.put("videoCacheBytes", directoryBytes(videoLibraryDir) + videoCache.getCacheSpace());
+            payload.put("build", "4.2.0-renderlab");
             payload.put("imageCacheBytes", directoryBytes(imageCacheDir));
             evaluate("window.__pvNativeOnDiagnostics&&window.__pvNativeOnDiagnostics("
                     + JSONObject.quote(playbackId) + "," + JSONObject.quote(payload.toString()) + ");");
@@ -960,7 +1044,7 @@ public class NativeMediaBridge {
 
     private void evaluate(String script) {
         main.post(() -> {
-            if (webView != null) webView.evaluateJavascript(script, null);
+            if (!released && webView != null) webView.evaluateJavascript(script, null);
         });
     }
 
@@ -1029,7 +1113,7 @@ public class NativeMediaBridge {
     }
 
     private boolean validSession(String session) {
-        return session != null && sessionToken.equals(session);
+        return !released && session != null && sessionToken.equals(session);
     }
 
     private boolean validHttpsUrl(String value) {
@@ -1050,16 +1134,34 @@ public class NativeMediaBridge {
         return (float) Math.max(0d, Math.min(1d, volume));
     }
 
+    /** Called on the main thread before navigation, backgrounding or a lab-mode switch. */
+    void resetForPage() {
+        requestedPlaybackId = "";
+        requestedImageId = "";
+        resetVideoWatchdog();
+        lastRuntimePulseAtMs = SystemClock.elapsedRealtime();
+        stopVideoInternal();
+        stopImageInternal();
+    }
+
+    String labDiagnostic() {
+        ActivityManager manager = (ActivityManager) activity.getSystemService(Context.ACTIVITY_SERVICE);
+        ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();
+        if (manager != null) manager.getMemoryInfo(memory);
+        long mib = 1024L * 1024L;
+        return "Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")\n"
+                + Build.MANUFACTURER + " " + Build.MODEL + "\n"
+                + "Estado nativo: " + lastDiagnosticState + " (" + ((SystemClock.elapsedRealtime()-lastDiagnosticAt)/1000) + " s)\n"
+                + "RAM livre: " + (memory.availMem / mib) + " MiB\n"
+                + "Cache de vídeo: " + (videoCache.getCacheSpace() / mib) + " MiB";
+    }
+
     public void release() {
-        main.post(() -> {
-            stopVideoInternal();
-            stopImageInternal();
-        });
+        if (released) return;
+        released = true;
+        resetForPage();
         preloadExecutor.shutdownNow();
         imageExecutor.shutdownNow();
-        try {
-            videoCache.release();
-        } catch (Exception ignored) {
-        }
+        try { videoCache.release(); } catch (Exception ignored) {}
     }
 }

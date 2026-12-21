@@ -1,0 +1,59 @@
+name: Build PontoView Render Lab APK
+
+on:
+  push:
+    branches:
+      - experiment/android-render-lab-20261221
+    paths:
+      - "android-tv/**"
+      - ".github/workflows/build-android-render-lab.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.6.0"
+      - name: Build lab debug APK
+        working-directory: android-tv
+        run: gradle :app:assembleDebug --stacktrace
+      - name: Verify and prepare APK
+        run: |
+          APK=PontoView-Render-Lab-v4.2.0.apk
+          cp android-tv/app/build/outputs/apk/debug/app-debug.apk "$APK"
+          TOOLS=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$TOOLS/apksigner" verify "$APK"
+          "$TOOLS/aapt" dump badging "$APK" | tee apk-info.txt
+          grep -F "package: name='com.pontoview.telas.renderlab'" apk-info.txt
+          sha256sum "$APK" > PontoView-Render-Lab-v4.2.0.sha256
+      - name: Upload lab artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PontoView-Render-Lab-v4.2.0
+          path: |
+            PontoView-Render-Lab-v4.2.0.apk
+            PontoView-Render-Lab-v4.2.0.sha256
+          retention-days: 30
+      - name: Publish isolated prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="android-renderlab-v4.2.0"
+          APK="PontoView-Render-Lab-v4.2.0.apk"
+          SUM="PontoView-Render-Lab-v4.2.0.sha256"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" "$SUM" --clobber
+          else
+            gh release create "$TAG" "$APK" "$SUM" --target "$GITHUB_SHA" --title "PontoView Render Lab 4.2.0 (experimental)" --notes "APK de laboratório independente. Drive nativo Media3 com cache progressivo; SurfaceView e TextureView alternáveis; diagnóstico e player WebView simplificado para Android TV. Não substitui a APK oficial e exige validação no stick Pro Eletronic." --prerelease --latest=false
+          fi
