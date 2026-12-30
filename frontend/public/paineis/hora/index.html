@@ -25,6 +25,13 @@ body{background:#091d33;color:white}
 .minute{height:38%;width:1.4%}
 .second{height:42%;width:.7%;background:#70e4d8}
 .center{width:5%;height:5%;transform:translate(-50%,50%);background:#70e4d8}
+body.day{background:#edf6fa;color:#102c46}
+.day .eyebrow,.day #seconds{color:#006f6c}
+.day .date{color:#385874}
+.day .clock-face{background:white;border-color:#a7c7d5;box-shadow:0 1.2vh 4vh #17395814}
+.day .tick:after{background:#68849a}
+.day .tick.major:after,.day .hand{background:#102c46}
+.day .second,.day .center{background:#00847f}
 @media(orientation:portrait){
 .content{grid-template-columns:1fr;align-content:center;gap:7vh;text-align:center}
 .time-row{justify-content:center;gap:2vw}
@@ -82,6 +89,7 @@ for(let i=0;i<12;i++){
 function updateClock(){
   const now=new Date();
   const h=now.getHours();
+  document.body.classList.toggle('day',h>=5 && h<18);
   const m=now.getMinutes();
   const s=now.getSeconds();
 

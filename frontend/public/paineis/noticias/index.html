@@ -56,12 +56,12 @@ body{
 /* Manchete e fotografia */
 body,.stage{background:#fafaf7;color:#152338}
 .season-orb,.season-wave,.qr-frame::before,.qr-frame::after,.visual::after{display:none}
-.stage{border-top:1.1vh solid #ad2436;padding:5vh 4.5vw;gap:4vw}
+.stage{background:linear-gradient(90deg,#771d32 50%,#fafaf7 50%);color:white;padding:5vh 4vw;gap:8vw}
 .headline{font-family:Georgia,serif;letter-spacing:-.035em;font-weight:700;max-width:none;overflow-wrap:anywhere}
 .copy{padding:0}
-.source-row{border-left:.34em solid #ad2436;padding-left:1vw;margin-top:3vh;gap:1vw}
-.source-name{font-size:min(1.95vw,3.6vh);color:#394b61}
-.source-icon{width:min(3.6vw,7vh);border-radius:15%}
+.source-row{border-left:.34em solid #ffba93;padding-left:1vw;margin-top:3vh;gap:1vw}
+.source-name{font-size:min(1.95vw,3.6vh);color:#ffede5}
+.source-icon{width:min(3.6vw,7vh);border-radius:15%;background:white}
 .visual{height:100%;min-height:0;border-radius:1vmin;box-shadow:none;background:#e6ebef}
 .visual-wrap{min-height:0}
 .photo{animation:none}
@@ -70,20 +70,25 @@ body,.stage{background:#fafaf7;color:#152338}
 .qr-frame{width:min(12vw,24vh);bottom:1.6vmin;right:1.6vmin;background:white;box-shadow:0 .3vmin 1vmin #14263a33;border-radius:1vmin}
 .qr-frame img{border-radius:0;width:86%}
 @media(orientation:portrait){
-.stage{padding:3vh 5vw;gap:3vh;grid-template-rows:45% 1fr}
+.stage{background:linear-gradient(#fafaf7 45%,#771d32 45%);padding:3vh 5vw;gap:6vh;grid-template-rows:39vh 1fr}
 .source-row{margin-top:1.8vh;gap:2vw;padding-left:2vw}
 .source-icon{width:7vw}.source-name{font-size:min(4.1vw,3.4vh)}
 .qr-frame{width:min(23vw,19vh)}
 }
+
+.boot{background:#771d32;color:#fff5ee;transition-duration:.25s}
+.waiting{display:grid;justify-items:center;gap:1.8vh;font:600 min(3.7vw,3.2vh)/1.3 "Segoe UI",sans-serif}
+.waiting b{font-size:2em;letter-spacing:-.035em}
+.waiting span{opacity:.9}
+.waiting:after{content:"";width:2.8em;height:.32em;border-radius:1em;background:currentColor;animation:waiting 1s ease-in-out alternate infinite}
+@keyframes waiting{from{transform:scaleX(.25);opacity:.45}to{transform:scaleX(1)}}
+@media(prefers-reduced-motion:reduce){.waiting:after{animation:none}}
 </style>
 </head>
 <body>
 <div class="app" id="app">
-  <div class="boot" id="bootScreen" aria-live="polite" aria-label="Preparando conteúdo">
-    <div class="season-orb a" aria-hidden="true"></div><div class="season-orb b" aria-hidden="true"></div><div class="season-wave" aria-hidden="true"></div>
-    <div class="boot-card"><div class="pv-loader" aria-hidden="true"><svg viewBox="40 30 215 205" xmlns="http://www.w3.org/2000/svg" role="presentation"><circle class="core" cx="144.5" cy="136.5" r="47.5" fill="#69CFF2"/><g class="arcs" fill="#69CFF2"><path d="M190 45 L188 48 L189 55 L208 68 L220 83 L226 98 L228 108 L233 111 L238 110 L242 105 L240 93 L238 90 L237 85 L227 67 L213 53 L204 47 L196 43 Z"/><path d="M55 144 L51 148 L52 163 L56 177 L65 194 L74 204 L89 215 L104 222 L109 221 L112 218 L113 215 L112 211 L107 207 L101 205 L91 199 L81 190 L73 179 L69 170 L66 158 L65 148 L63 145 L59 143 Z"/></g></svg></div><h2 class="boot-title">Preparando Conteúdo</h2><div class="boot-bar" aria-hidden="true"></div></div>
-  </div>
-  <main class="stage"><div class="season-orb a" aria-hidden="true"></div><div class="season-orb b" aria-hidden="true"></div><div class="season-wave" aria-hidden="true"></div>
+  <div class="boot" id="bootScreen"><div class="waiting" role="status"><b>Notícias</b><span>Buscando notícias…</span></div></div>
+<main class="stage"><div class="season-orb a" aria-hidden="true"></div><div class="season-orb b" aria-hidden="true"></div><div class="season-wave" aria-hidden="true"></div>
     <section class="copy"><h1 class="headline" id="title">Preparando conteúdo...</h1><div class="source-row"><div class="source-icon" id="sourceIconBox" aria-hidden="true"><img id="sourceIcon" alt=""><div class="source-fallback" id="sourceFallback">PV</div></div><div class="source-name" id="sourceName">PontoView</div></div></section>
     <section class="visual-wrap"><div class="visual" id="media"><div class="fallback" aria-hidden="true"><div class="fallback-symbol"><svg viewBox="40 30 215 205" xmlns="http://www.w3.org/2000/svg" role="presentation"><circle cx="144.5" cy="136.5" r="47.5" fill="#69CFF2"/><path d="M190 45 L188 48 L189 55 L208 68 L220 83 L226 98 L228 108 L233 111 L238 110 L242 105 L240 93 L238 90 L237 85 L227 67 L213 53 L204 47 L196 43 Z" fill="#69CFF2"/><path d="M55 144 L51 148 L52 163 L56 177 L65 194 L74 204 L89 215 L104 222 L109 221 L112 218 L113 215 L112 211 L107 207 L101 205 L91 199 L81 190 L73 179 L69 170 L66 158 L65 148 L63 145 L59 143 Z" fill="#69CFF2"/></svg></div></div><img class="photo" id="image" alt=""></div><div class="qr-frame hidden" id="qr" aria-label="QR Code da notícia"><img id="qrImg" alt="QR Code"></div></section>
   </main>
@@ -93,7 +98,7 @@ body,.stage{background:#fafaf7;color:#152338}
 const CONTENT_FEED='https://pontoview-noticias.pedrhc258.workers.dev/api/noticias?limit=16';
 const PUBLIC_CONTENT_URL='https://telas.pontoview.com.br/conteudo-publico';
 const app=document.getElementById('app'),bootScreen=document.getElementById('bootScreen'),copy=document.querySelector('.copy'),title=document.getElementById('title'),sourceRow=document.querySelector('.source-row'),sourceIconBox=document.getElementById('sourceIconBox'),sourceIcon=document.getElementById('sourceIcon'),sourceFallback=document.getElementById('sourceFallback'),sourceName=document.getElementById('sourceName'),media=document.getElementById('media'),image=document.getElementById('image'),qr=document.getElementById('qr'),qrImg=document.getElementById('qrImg');
-const bootStart=performance.now(),minBootTime=1100;let contentReady=false;
+const bootStart=performance.now(),minBootTime=300;let contentReady=false;
 function clean(t){return PV.clean(t).replace(/📲|👉|🔗/g,'')}function safeItem(x){return !!(x&&x.title)&&PV.newsEditorialCheck(x).allowed}
 function normalizeImage(u){u=String(u||'').trim();if(u.startsWith('//'))u='https:'+u;return /^https?:\/\//i.test(u)?u:''}
 function proxyImage(u){const v=normalizeImage(u);return v?'https://images.weserv.nl/?url='+encodeURIComponent(v.replace(/^https?:\/\//,''))+'&w=1600&h=1000&fit=inside&output=webp':''}

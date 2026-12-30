@@ -27,22 +27,69 @@ body{background:#102638;color:#f5fafc;font-variant-numeric:tabular-nums}
 .note{font-size:3vw}
 .btc-card .note{max-width:32vw;text-align:right}
 }
-</style></head><body><div class="app"><div class="boot"><div class="loader-card"><div class="loader-mark" aria-hidden="true"><svg viewBox="40 30 215 205"><circle class="core" cx="144.5" cy="136.5" r="47.5" fill="#aebbc5"/><g class="arcs" fill="#8f9ca6"><path d="M190 45 L188 48 L189 55 L208 68 L220 83 L226 98 L228 108 L233 111 L238 110 L242 105 L240 93 L238 90 L237 85 L227 67 L213 53 L204 47 L196 43 Z"/><path d="M55 144 L51 148 L52 163 L56 177 L65 194 L74 204 L89 215 L104 222 L109 221 L112 218 L113 215 L112 211 L107 207 L101 205 L91 199 L81 190 L73 179 L69 170 L66 158 L65 148 L63 145 L59 143 Z"/></g></svg></div><strong>Preparando Conteúdo</strong><div class="loader-bar"></div></div></div>
+
+.metric-heading{display:flex;align-items:center;gap:.55em;font-size:min(2.1vw,4vh)}
+.coin{display:grid;place-items:center;background:#0e6357;color:white;border-radius:50%;width:1.55em;height:1.55em;line-height:1;font:700 1em/1 "Segoe UI Symbol",system-ui,sans-serif}
+.eur-card .coin{background:#23549a}
+.btc-card .coin{background:#ffc663;color:#32200a}
+.metric{padding:1.4vmin 2vw;gap:1vh}
+.value{margin-top:.12em}
+.note.trend{display:flex;align-items:center;gap:.8em}
+.bar{width:min(12vw,23vh);height:.38em;background:#8194a43b;position:relative;border-radius:.3em}
+.bar:before,.bar:after{content:"";position:absolute;left:50%;height:100%}
+.bar:before{width:2px;top:-60%;height:220%;background:#7c91a1}
+.bar:after{background:currentColor;border-radius:.3em;width:var(--size)}
+.down .bar:after{transform:translateX(-100%)}
+@media(orientation:portrait){
+.metric-heading{font-size:3.3vw;gap:.4em}
+.usd-card .label{font-size:3.45vw}
+.note.trend{align-items:flex-start;flex-direction:column;gap:1vh}
+.bar{width:27vw}
+}
+
+.boot{background:#102638;color:#71f1c6;transition-duration:.25s}
+.waiting{display:grid;justify-items:center;gap:1.8vh;font:600 min(3.7vw,3.2vh)/1.3 "Segoe UI",sans-serif}
+.waiting b{font-size:2em;letter-spacing:-.035em}
+.waiting span{opacity:.9}
+.waiting:after{content:"";width:2.8em;height:.32em;border-radius:1em;background:currentColor;animation:waiting 1s ease-in-out alternate infinite}
+@keyframes waiting{from{transform:scaleX(.25);opacity:.45}to{transform:scaleX(1)}}
+@media(prefers-reduced-motion:reduce){.waiting:after{animation:none}}
+</style></head><body><div class="app"><div class="boot"><div class="waiting" role="status"><b>Economia</b><span>Atualizando dados…</span></div></div>
 <main class="stage"><header class="head"><div class="kicker"><span class="material-symbols-rounded">monitoring</span><span>Economia agora</span></div><div class="updated" id="updated"></div></header>
 <section class="board">
-<article class="metric primary glass usd-card"><div><div class="metric-heading"><span class="metric-icon" aria-hidden="true"><span class="material-symbols-rounded">attach_money</span></span><div class="label">Dólar comercial</div></div><div class="value" id="usd">--</div></div><div class="note" id="usdNote">Variação indisponível</div></article>
-<article class="metric wide glass eur-card"><div><div class="metric-heading"><span class="metric-icon" aria-hidden="true"><span class="material-symbols-rounded">euro</span></span><div class="label">Euro</div></div><div class="value" id="eur">--</div></div><div class="note" id="eurNote">Variação indisponível</div></article>
-<article class="metric compact glass selic-card"><div><div class="metric-heading"><span class="metric-icon" aria-hidden="true"><span class="material-symbols-rounded">monitoring</span></span><div class="label">Selic</div></div><div class="value" id="selic">--</div></div><div class="note">Taxa básica anual</div></article>
-<article class="metric compact glass ipca-card"><div><div class="metric-heading"><span class="metric-icon" aria-hidden="true"><span class="material-symbols-rounded">shopping_basket</span></span><div class="label">IPCA</div></div><div class="value" id="ipca">--</div></div><div class="note">Inflação oficial</div></article>
-<article class="metric compact glass btc-card"><div><div class="metric-heading"><span class="metric-icon" aria-hidden="true"><span class="material-symbols-rounded">currency_bitcoin</span></span><div class="label">Bitcoin</div></div><div class="value" id="btc">--</div></div><div class="note" id="btcNote">Variação indisponível</div></article>
+<article class="metric primary glass usd-card"><div><div class="metric-heading"><span class="coin" aria-hidden="true">$</span><div class="label">Dólar comercial</div></div><div class="value" id="usd">--</div></div><div class="note" id="usdNote">Variação indisponível</div></article>
+<article class="metric wide glass eur-card"><div><div class="metric-heading"><span class="coin" aria-hidden="true">€</span><div class="label">Euro</div></div><div class="value" id="eur">--</div></div><div class="note" id="eurNote">Variação indisponível</div></article>
+<article class="metric compact glass selic-card"><div><div class="metric-heading"><div class="label">Selic</div></div><div class="value" id="selic">--</div></div><div class="note">Taxa básica anual</div></article>
+<article class="metric compact glass ipca-card"><div><div class="metric-heading"><div class="label">IPCA</div></div><div class="value" id="ipca">--</div></div><div class="note">Inflação oficial</div></article>
+<article class="metric compact glass btc-card"><div><div class="metric-heading"><span class="coin" aria-hidden="true">₿</span><div class="label">Bitcoin</div></div><div class="value" id="btc">--</div></div><div class="note" id="btcNote">Variação indisponível</div></article>
 </section>
 <footer class="foot"><div class="source"><span class="material-symbols-rounded">public</span><span>Dados públicos</span></div></footer></main><div class="pv-orb a"></div><div class="pv-orb b"></div><div class="pv-wave"></div></div>
 <script src="../shared/panel-v2.js"></script><script src="../shared/pv.js?v=8"></script><script>
 const els={usd:document.getElementById('usd'),eur:document.getElementById('eur'),btc:document.getElementById('btc'),selic:document.getElementById('selic'),ipca:document.getElementById('ipca'),usdNote:document.getElementById('usdNote'),eurNote:document.getElementById('eurNote'),btcNote:document.getElementById('btcNote'),updated:document.getElementById('updated')};
 function fmt(v,d=2){return Number.isFinite(Number(v))?PV.formatNumber(Number(v),d):'--'}
-function setQuote(valueEl,noteEl,item,prefix='R$ ',digits=2){if(!item){valueEl.textContent='--';noteEl.textContent='Variação indisponível';noteEl.className='note';return}valueEl.textContent=prefix+fmt(item.value,digits);const c=Number(item.change);noteEl.className='note '+(c>0?'up':c<0?'down':'');noteEl.textContent=Number.isFinite(c)?`${c>0?'▲':c<0?'▼':'•'} ${Math.abs(c).toFixed(2).replace('.',',')}%`:'Variação indisponível'}
+function changeOf(item){
+  if(item?.change==null || String(item.change).trim()==='') return null;
+  const number=Number(item.change);
+  return Number.isFinite(number)?number:null;
+}
+function setQuote(valueEl,noteEl,item,prefix='R$ ',digits=2){
+  const valid=item?.value!=null && Number.isFinite(Number(item.value)) && Number(item.value)>0;
+  valueEl.textContent=valid?prefix+fmt(item.value,digits):'--';
+  const c=valid?changeOf(item):null;
+  noteEl.className='note';
+  noteEl.textContent='Variação indisponível';
+  if(c===null)return;
+  noteEl.classList.add('trend',c>0?'up':c<0?'down':'flat');
+  noteEl.textContent=(c>0?'▲ ':c<0?'▼ ':'• ')+Math.abs(c).toFixed(2).replace('.',',')+'%';
+  const bar=document.createElement('span');
+  bar.className='bar';
+  bar.setAttribute('aria-hidden','true');
+  bar.style.setProperty('--size',Math.abs(c)/changeScale*50+'%');
+  noteEl.appendChild(bar);
+}
+let changeScale=1;
 function latestRate(rates,key){return (rates||[]).find(x=>String(x.nome||x.name||'').toLowerCase().includes(key))}
-async function directData(){const [qres,rres]=await Promise.allSettled([PV.fetchJSON('https://economia.awesomeapi.com.br/json/last/USD-BRL,EUR-BRL,BTC-BRL'),PV.fetchJSON('https://brasilapi.com.br/api/taxas/v1')]);const q=qres.status==='fulfilled'?qres.value:{};return{quotes:[q.USDBRL&&{code:'USD',value:Number(q.USDBRL.bid),change:Number(q.USDBRL.pctChange),updated:q.USDBRL.create_date},q.EURBRL&&{code:'EUR',value:Number(q.EURBRL.bid),change:Number(q.EURBRL.pctChange),updated:q.EURBRL.create_date},q.BTCBRL&&{code:'BTC',value:Number(q.BTCBRL.bid),change:Number(q.BTCBRL.pctChange),updated:q.BTCBRL.create_date}].filter(Boolean),rates:rres.status==='fulfilled'&&Array.isArray(rres.value)?rres.value:[]}}
-async function load(){let data={quotes:[],rates:[]};try{data=await PV.fromApi('/api/economia',directData)}catch(e){try{data=await directData()}catch(_){}}const q=c=>(data.quotes||[]).find(x=>x.code===c);setQuote(els.usd,els.usdNote,q('USD'));setQuote(els.eur,els.eurNote,q('EUR'));setQuote(els.btc,els.btcNote,q('BTC'),'R$ ',0);const s=latestRate(data.rates,'selic'),i=latestRate(data.rates,'ipca');els.selic.textContent=s?fmt(s.valor!=null?s.valor:s.value,2)+'%':'--';els.ipca.textContent=i?fmt(i.valor!=null?i.valor:i.value,2)+'%':'--';const stamp=(q('USD')||q('EUR')||q('BTC')||{}).updated;if(stamp)els.updated.textContent='Atualizado '+String(stamp).slice(11,16);showLoader(350)}
+async function directData(){const [qres,rres]=await Promise.allSettled([PV.fetchJSON('https://economia.awesomeapi.com.br/json/last/USD-BRL,EUR-BRL,BTC-BRL'),PV.fetchJSON('https://brasilapi.com.br/api/taxas/v1')]);const q=qres.status==='fulfilled'?qres.value:{};return{quotes:[q.USDBRL&&{code:'USD',value:Number(q.USDBRL.bid),change:q.USDBRL.pctChange,updated:q.USDBRL.create_date},q.EURBRL&&{code:'EUR',value:Number(q.EURBRL.bid),change:q.EURBRL.pctChange,updated:q.EURBRL.create_date},q.BTCBRL&&{code:'BTC',value:Number(q.BTCBRL.bid),change:q.BTCBRL.pctChange,updated:q.BTCBRL.create_date}].filter(Boolean),rates:rres.status==='fulfilled'&&Array.isArray(rres.value)?rres.value:[]}}
+async function load(){let data={quotes:[],rates:[]};try{data=await PV.fromApi('/api/economia',directData)}catch(e){try{data=await directData()}catch(_){}}const q=c=>(data.quotes||[]).find(x=>x.code===c);changeScale=Math.max(1,...['USD','EUR','BTC'].map(code=>Math.abs(changeOf(q(code))??0)));setQuote(els.usd,els.usdNote,q('USD'));setQuote(els.eur,els.eurNote,q('EUR'));setQuote(els.btc,els.btcNote,q('BTC'),'R$ ',0);const s=latestRate(data.rates,'selic'),i=latestRate(data.rates,'ipca');els.selic.textContent=s?fmt(s.valor!=null?s.valor:s.value,2)+'%':'--';els.ipca.textContent=i?fmt(i.valor!=null?i.valor:i.value,2)+'%':'--';const stamp=(q('USD')||q('EUR')||q('BTC')||{}).updated;if(stamp)els.updated.textContent='Atualizado '+String(stamp).slice(11,16);showLoader(350)}
 load();
 </script></body></html>
