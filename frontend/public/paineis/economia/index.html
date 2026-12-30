@@ -1,52 +1,47 @@
 <!doctype html><html lang="pt-BR"><head><link rel="icon" type="image/svg+xml" sizes="any" href="/assets/pv-telas-soft3d.svg?v=20261202" /><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Economia • PontoView</title><link rel="stylesheet" href="../shared/panel-v2.css"><style>
-body{background:#102638;color:#f5fafc;font-variant-numeric:tabular-nums}
-.stage{padding:5vh 5vw;grid-template-rows:auto 1fr auto;gap:3vh}
-.head{display:flex;align-items:center;justify-content:space-between}
-.kicker{font-size:min(2.7vw,5vh);color:white;letter-spacing:-.02em;text-transform:none}
-.updated,.foot{font-size:min(1.65vw,3.2vh);color:#c1d3e1}
-.material-symbols-rounded,.metric-icon,.pv-orb,.pv-wave{display:none}
-.board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:1.12fr 1fr;gap:1.5vmin}
-.metric{grid-column:span 2;display:flex;flex-direction:column;justify-content:center;gap:1.4vh;background:#1c384c;border:0;box-shadow:none;border-radius:1.5vmin;padding:2.3vw}
-.usd-card,.eur-card{grid-column:span 3;background:#f4f9fb;color:#102638}
-.label{font-size:min(2.1vw,4vh);font-weight:700}
-.value{font-size:min(5.9vw,10vh);line-height:1.1;font-weight:800;letter-spacing:-.04em;margin-top:.2em;white-space:nowrap}
-.compact .value{font-size:min(4.3vw,8vh)}
-#btc{font-size:min(3.4vw,6.8vh)}
-.note{font-weight:700;font-size:min(1.7vw,3.1vh);color:#526776}
-.up{color:#006547}.down{color:#b62b33}
-.compact .note{color:#c3d8e6}
-.compact .up{color:#71f1c6}.compact .down{color:#ffa69a}
-@media(orientation:portrait){
-.stage{padding:4vh 5vw;gap:2vh}
-.kicker{font-size:5vw}.updated,.foot{font-size:3vw}
-.board{grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr)}
-.metric{grid-column:span 1;padding:3vw}
-.btc-card{grid-column:span 2;flex-direction:row;align-items:center;justify-content:space-between;padding:4vw}
-.label{font-size:4vw}
-.value,.compact .value,#btc{font-size:6.7vw}
-.note{font-size:3vw}
-.btc-card .note{max-width:32vw;text-align:right}
-}
-
-.metric-heading{display:flex;align-items:center;gap:.55em;font-size:min(2.1vw,4vh)}
-.coin{display:grid;place-items:center;background:#0e6357;color:white;border-radius:50%;width:1.55em;height:1.55em;line-height:1;font:700 1em/1 "Segoe UI Symbol",system-ui,sans-serif}
-.eur-card .coin{background:#23549a}
-.btc-card .coin{background:#ffc663;color:#32200a}
-.metric{padding:1.4vmin 2vw;gap:1vh}
-.value{margin-top:.12em}
-.note.trend{display:flex;align-items:center;gap:.8em}
-.bar{width:min(12vw,23vh);height:.38em;background:#8194a43b;position:relative;border-radius:.3em}
-.bar:before,.bar:after{content:"";position:absolute;left:50%;height:100%}
-.bar:before{width:2px;top:-60%;height:220%;background:#7c91a1}
-.bar:after{background:currentColor;border-radius:.3em;width:var(--size)}
+body{background:#071624;color:#f4f8ff;font-variant-numeric:tabular-nums}
+.stage{padding:4vh 5vw;grid-template-rows:12% 64% 24%;background:radial-gradient(ellipse at 90% 0%,#123349,transparent 55%)}
+.head,.kicker,.metric-heading,.rates,.rate,.note{display:flex;align-items:center}
+.head{justify-content:space-between}
+.kicker{color:white;font-size:min(2.9vw,5.6vh);letter-spacing:-.035em;text-transform:none;gap:.55em}
+.kicker svg{width:1.3em;height:1.3em;color:#55e3bc}
+.updated,.sub,.note{font-size:min(1.7vw,3.4vh);color:#b3c9da}
+.board{display:grid;grid-template-rows:13% repeat(3,1fr);border-bottom:1px solid #385064}
+.metric,.columns{display:grid;align-items:center;grid-template-columns:28% 32% 40%}
+.columns{color:#a6c4db;font-size:min(1.45vw,2.95vh);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.metric{border-top:1px solid #294256}
+.metric-heading{gap:.65em;font-size:min(2.3vw,4.5vh);font-weight:750}
+.coin{display:grid;place-items:center;width:1.65em;height:1.65em;border-radius:50%;font:700 1em "Segoe UI Symbol",system-ui,sans-serif;background:#133f39;color:#6decc3}
+.eur-card .coin{background:#173c63;color:#96caff}
+.btc-card .coin{background:#493720;color:#ffc36e}
+.value{font-size:min(4.25vw,8.4vh);font-weight:800;letter-spacing:-.04em;white-space:nowrap;line-height:1.1}
+#btc{font-size:min(3.55vw,7vh)}
+.note{height:100%;justify-content:flex-end}
+.trend{font-size:min(2.35vw,4.7vh);font-weight:750;display:grid;grid-template-columns:64% 36%;text-align:right}
+.up{color:#5be6b2}.down{color:#ff898b}
+.bar{grid-column:1;grid-row:1;display:block;position:relative;height:100%;background:repeating-linear-gradient(90deg,#94bdd71c 0 1px,transparent 1px 12.5%);border-right:1px solid #94bdd71c}
+.bar:before,.bar:after{content:"";position:absolute;left:50%;top:0;width:2px;height:100%;background:#7394ab}
+.bar:after{width:var(--size);height:17%;top:41.5%;background:currentColor;border-radius:.1em;box-shadow:0 0 1.6em color-mix(in srgb,currentColor 18%,transparent)}
 .down .bar:after{transform:translateX(-100%)}
+.rates{align-self:end;background:#102b40;border-radius:1vmin;padding:2.7vh 0}
+.rate{flex:1;justify-content:space-between;padding:0 3vw}
+.rate+.rate{border-left:1px solid #446074}
+.rate .label{font-size:min(2.1vw,4.2vh);font-weight:750}
+.rate .value{font-size:min(3.6vw,7vh);color:#d4edff}
 @media(orientation:portrait){
-.metric-heading{font-size:3.3vw;gap:.4em}
-.usd-card .label{font-size:3.45vw}
-.note.trend{align-items:flex-start;flex-direction:column;gap:1vh}
-.bar{width:27vw}
+.stage{padding:3vh 6vw;grid-template-rows:10% 70% 20%}
+.kicker{font-size:5.1vw}.updated{font-size:3.1vw}
+.columns{display:none}.board{grid-template-rows:repeat(3,1fr)}
+.metric{grid-template-columns:1fr 1fr;grid-template-rows:55% 45%}
+.metric-heading{font-size:4vw;gap:.45em}
+.value,#btc{text-align:right;font-size:6.7vw}
+.note{grid-column:1/-1;font-size:3.7vw;height:75%;align-self:start}
+.trend{font-size:4.6vw;grid-template-columns:68% 32%}
+.bar:after{height:23%;top:38.5%}
+.rates{padding:1.5vh 0}
+.rate{flex-direction:column;gap:.5vh}
+.rate .label{font-size:4vw}.rate .value{font-size:6.2vw}.sub{font-size:3.4vw}
 }
-
 .boot{background:#102638;color:#71f1c6;transition-duration:.25s}
 .waiting{display:grid;justify-items:center;gap:1.8vh;font:600 min(3.7vw,3.2vh)/1.3 "Segoe UI",sans-serif}
 .waiting b{font-size:2em;letter-spacing:-.035em}
@@ -55,15 +50,18 @@ body{background:#102638;color:#f5fafc;font-variant-numeric:tabular-nums}
 @keyframes waiting{from{transform:scaleX(.25);opacity:.45}to{transform:scaleX(1)}}
 @media(prefers-reduced-motion:reduce){.waiting:after{animation:none}}
 </style></head><body><div class="app"><div class="boot"><div class="waiting" role="status"><b>Economia</b><span>Atualizando dados…</span></div></div>
-<main class="stage"><header class="head"><div class="kicker"><span class="material-symbols-rounded">monitoring</span><span>Economia agora</span></div><div class="updated" id="updated"></div></header>
-<section class="board">
-<article class="metric primary glass usd-card"><div><div class="metric-heading"><span class="coin" aria-hidden="true">$</span><div class="label">Dólar comercial</div></div><div class="value" id="usd">--</div></div><div class="note" id="usdNote">Variação indisponível</div></article>
-<article class="metric wide glass eur-card"><div><div class="metric-heading"><span class="coin" aria-hidden="true">€</span><div class="label">Euro</div></div><div class="value" id="eur">--</div></div><div class="note" id="eurNote">Variação indisponível</div></article>
-<article class="metric compact glass selic-card"><div><div class="metric-heading"><div class="label">Selic</div></div><div class="value" id="selic">--</div></div><div class="note">Taxa básica anual</div></article>
-<article class="metric compact glass ipca-card"><div><div class="metric-heading"><div class="label">IPCA</div></div><div class="value" id="ipca">--</div></div><div class="note">Inflação oficial</div></article>
-<article class="metric compact glass btc-card"><div><div class="metric-heading"><span class="coin" aria-hidden="true">₿</span><div class="label">Bitcoin</div></div><div class="value" id="btc">--</div></div><div class="note" id="btcNote">Variação indisponível</div></article>
+<main class="stage">
+<header class="head"><div class="kicker"><svg viewBox="0 0 40 40" aria-hidden="true" stroke="currentColor" stroke-width="2" fill="currentColor"><path d="M7 13v24M20 4v27M33 1v23"/><rect x="4" y="18" width="6" height="12"/><rect x="17" y="10" width="6" height="15" fill="#071624"/><rect x="30" y="6" width="6" height="10"/></svg>Economia agora</div><div class="updated" id="updated"></div></header>
+<section class="board" aria-label="Cotações e variações">
+<div class="columns"><span>Moeda</span><span>Cotação</span><span>Variação (%)</span></div>
+<article class="metric usd-card"><div class="metric-heading"><span class="coin" aria-hidden="true">$</span><div class="label">Dólar comercial</div></div><div class="value" id="usd">--</div><div class="note" id="usdNote">Variação indisponível</div></article>
+<article class="metric eur-card"><div class="metric-heading"><span class="coin" aria-hidden="true">€</span><div class="label">Euro</div></div><div class="value" id="eur">--</div><div class="note" id="eurNote">Variação indisponível</div></article>
+<article class="metric btc-card"><div class="metric-heading"><span class="coin" aria-hidden="true">₿</span><div class="label">Bitcoin</div></div><div class="value" id="btc">--</div><div class="note" id="btcNote">Variação indisponível</div></article>
 </section>
-<footer class="foot"><div class="source"><span class="material-symbols-rounded">public</span><span>Dados públicos</span></div></footer></main><div class="pv-orb a"></div><div class="pv-orb b"></div><div class="pv-wave"></div></div>
+<footer class="rates">
+<article class="rate"><div><div class="label">Selic</div><div class="sub">Taxa básica anual</div></div><div class="value" id="selic">--</div></article>
+<article class="rate"><div><div class="label">IPCA</div><div class="sub">Inflação oficial</div></div><div class="value" id="ipca">--</div></article>
+</footer></main></div>
 <script src="../shared/panel-v2.js"></script><script src="../shared/pv.js?v=8"></script><script>
 const els={usd:document.getElementById('usd'),eur:document.getElementById('eur'),btc:document.getElementById('btc'),selic:document.getElementById('selic'),ipca:document.getElementById('ipca'),usdNote:document.getElementById('usdNote'),eurNote:document.getElementById('eurNote'),btcNote:document.getElementById('btcNote'),updated:document.getElementById('updated')};
 function fmt(v,d=2){return Number.isFinite(Number(v))?PV.formatNumber(Number(v),d):'--'}
@@ -80,16 +78,18 @@ function setQuote(valueEl,noteEl,item,prefix='R$ ',digits=2){
   noteEl.textContent='Variação indisponível';
   if(c===null)return;
   noteEl.classList.add('trend',c>0?'up':c<0?'down':'flat');
-  noteEl.textContent=(c>0?'▲ ':c<0?'▼ ':'• ')+Math.abs(c).toFixed(2).replace('.',',')+'%';
+  const percent=document.createElement('span');
+  noteEl.replaceChildren(percent);
+  percent.textContent=(c>0?'▲ ':c<0?'▼ ':'• ')+Math.abs(c).toFixed(2).replace('.',',')+'%';
   const bar=document.createElement('span');
   bar.className='bar';
   bar.setAttribute('aria-hidden','true');
   bar.style.setProperty('--size',Math.abs(c)/changeScale*50+'%');
-  noteEl.appendChild(bar);
+  noteEl.prepend(bar);
 }
 let changeScale=1;
 function latestRate(rates,key){return (rates||[]).find(x=>String(x.nome||x.name||'').toLowerCase().includes(key))}
 async function directData(){const [qres,rres]=await Promise.allSettled([PV.fetchJSON('https://economia.awesomeapi.com.br/json/last/USD-BRL,EUR-BRL,BTC-BRL'),PV.fetchJSON('https://brasilapi.com.br/api/taxas/v1')]);const q=qres.status==='fulfilled'?qres.value:{};return{quotes:[q.USDBRL&&{code:'USD',value:Number(q.USDBRL.bid),change:q.USDBRL.pctChange,updated:q.USDBRL.create_date},q.EURBRL&&{code:'EUR',value:Number(q.EURBRL.bid),change:q.EURBRL.pctChange,updated:q.EURBRL.create_date},q.BTCBRL&&{code:'BTC',value:Number(q.BTCBRL.bid),change:q.BTCBRL.pctChange,updated:q.BTCBRL.create_date}].filter(Boolean),rates:rres.status==='fulfilled'&&Array.isArray(rres.value)?rres.value:[]}}
-async function load(){let data={quotes:[],rates:[]};try{data=await PV.fromApi('/api/economia',directData)}catch(e){try{data=await directData()}catch(_){}}const q=c=>(data.quotes||[]).find(x=>x.code===c);changeScale=Math.max(1,...['USD','EUR','BTC'].map(code=>Math.abs(changeOf(q(code))??0)));setQuote(els.usd,els.usdNote,q('USD'));setQuote(els.eur,els.eurNote,q('EUR'));setQuote(els.btc,els.btcNote,q('BTC'),'R$ ',0);const s=latestRate(data.rates,'selic'),i=latestRate(data.rates,'ipca');els.selic.textContent=s?fmt(s.valor!=null?s.valor:s.value,2)+'%':'--';els.ipca.textContent=i?fmt(i.valor!=null?i.valor:i.value,2)+'%':'--';const stamp=(q('USD')||q('EUR')||q('BTC')||{}).updated;if(stamp)els.updated.textContent='Atualizado '+String(stamp).slice(11,16);showLoader(350)}
+async function load(){let data={quotes:[],rates:[]};try{data=await PV.fromApi('/api/economia',directData)}catch(e){try{data=await directData()}catch(_){}}const q=c=>(data.quotes||[]).find(x=>x.code===c);changeScale=Math.max(.01,...['USD','EUR','BTC'].map(code=>Math.abs(changeOf(q(code))??0)));setQuote(els.usd,els.usdNote,q('USD'));setQuote(els.eur,els.eurNote,q('EUR'));setQuote(els.btc,els.btcNote,q('BTC'),'R$ ',0);const s=latestRate(data.rates,'selic'),i=latestRate(data.rates,'ipca');els.selic.textContent=s?fmt(s.valor!=null?s.valor:s.value,2)+'%':'--';els.ipca.textContent=i?fmt(i.valor!=null?i.valor:i.value,2)+'%':'--';const stamp=(q('USD')||q('EUR')||q('BTC')||{}).updated;if(stamp)els.updated.textContent='Atualizado '+String(stamp).slice(11,16);showLoader(350)}
 load();
 </script></body></html>

@@ -56,21 +56,25 @@ body{
 /* Manchete e fotografia */
 body,.stage{background:#fafaf7;color:#152338}
 .season-orb,.season-wave,.qr-frame::before,.qr-frame::after,.visual::after{display:none}
-.stage{background:linear-gradient(90deg,#771d32 50%,#fafaf7 50%);color:white;padding:5vh 4vw;gap:8vw}
+.stage{background:linear-gradient(90deg,#fff 50%,#771d32 50%);color:#101010;padding:5vh 4vw;gap:8vw}
 .headline{font-family:Georgia,serif;letter-spacing:-.035em;font-weight:700;max-width:none;overflow-wrap:anywhere}
 .copy{padding:0}
-.source-row{border-left:.34em solid #ffba93;padding-left:1vw;margin-top:3vh;gap:1vw}
-.source-name{font-size:min(1.95vw,3.6vh);color:#ffede5}
+.source-row{border-left:.34em solid #901f38;padding-left:1vw;margin-top:3vh;gap:1vw}
+.source-name{font-size:min(1.95vw,3.6vh);color:#512335}
 .source-icon{width:min(3.6vw,7vh);border-radius:15%;background:white}
 .visual{height:100%;min-height:0;border-radius:1vmin;box-shadow:none;background:#e6ebef}
 .visual-wrap{min-height:0}
 .photo{animation:none}
 .fallback::before,.fallback::after{display:none}
-.fallback{background:#e5edf4}
+.visual,.fallback{background:transparent;border:0}
+.fallback-symbol{opacity:.9;min-width:0;filter:none}
+.fallback-symbol path,.fallback-symbol circle{fill:#fff2e9}
+.headline{color:#090909}
+.photo{object-fit:contain}
 .qr-frame{width:min(12vw,24vh);bottom:1.6vmin;right:1.6vmin;background:white;box-shadow:0 .3vmin 1vmin #14263a33;border-radius:1vmin}
 .qr-frame img{border-radius:0;width:86%}
 @media(orientation:portrait){
-.stage{background:linear-gradient(#fafaf7 45%,#771d32 45%);padding:3vh 5vw;gap:6vh;grid-template-rows:39vh 1fr}
+.stage{background:linear-gradient(#771d32 45%,#fff 45%);padding:3vh 5vw;gap:6vh;grid-template-rows:39vh 1fr}
 .source-row{margin-top:1.8vh;gap:2vw;padding-left:2vw}
 .source-icon{width:7vw}.source-name{font-size:min(4.1vw,3.4vh)}
 .qr-frame{width:min(23vw,19vh)}
