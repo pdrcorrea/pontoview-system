@@ -1,15 +1,77 @@
 <!doctype html><html lang="pt-BR"><head><link rel="icon" type="image/svg+xml" sizes="any" href="/assets/pv-telas-soft3d.svg?v=20261202" /><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Curiosidades • PontoView</title><link rel="stylesheet" href="../shared/panel-v2.css"><style>
-:root{--theme-ink:#2d2a24;--theme-muted:#6f685b;--theme-accent:#c18a2f;--theme-accent-2:#dda84d;--theme-soft:#efd59e;--bg1:#fffdf8;--bg2:#faf6ec;--bg3:#f1e7d1}
-.stage{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:4vw;align-items:center}.copy h1{font-size:clamp(52px,5.8vw,100px);margin-top:18px;max-width:11ch}.copy p{font-size:clamp(18px,1.45vw,25px);max-width:48ch;margin:25px 0 0;font-weight:700}
-.media{height:min(76vh,730px);border-radius:clamp(28px,3vw,44px);display:flex;flex-direction:column;justify-content:flex-end;padding:32px;position:relative;overflow:hidden}.media:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 68% 24%,rgba(221,168,77,.22),transparent 26%),radial-gradient(circle at 28% 72%,rgba(241,199,108,.12),transparent 30%),linear-gradient(155deg,rgba(255,252,244,.55),rgba(228,185,98,.13))}.media img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .3s ease}.media.has-image img{opacity:1}.media.has-image:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(35,26,18,.02),rgba(35,26,18,.35))}.big-icon{position:absolute;inset:0;display:grid;place-items:center;font-size:min(20vw,270px);color:rgba(193,138,47,.22);font-variation-settings:'wght' 350}.media.has-image .big-icon{opacity:0}.media-footer{position:relative;z-index:2;display:flex;justify-content:flex-start;align-items:end}.tag{padding:10px 14px;border-radius:999px;background:rgba(255,255,255,.82);font-weight:900;color:#9a6a1f;font-size:12px;text-transform:uppercase;letter-spacing:.09em}
-@media(orientation:portrait){.stage{grid-template-columns:1fr;grid-template-rows:56% 44%;gap:22px;padding-bottom:72px}.copy h1{font-size:clamp(44px,9vw,74px)}.copy p{font-size:clamp(16px,3.5vw,22px)}.media{height:100%}}
-</style></head><body><div class="app"><div class="boot"><div class="loader-card"><div class="loader-mark" aria-hidden="true"><svg viewBox="40 30 215 205"><circle class="core" cx="144.5" cy="136.5" r="47.5" fill="#aebbc5"/><g class="arcs" fill="#8f9ca6"><path d="M190 45 L188 48 L189 55 L208 68 L220 83 L226 98 L228 108 L233 111 L238 110 L242 105 L240 93 L238 90 L237 85 L227 67 L213 53 L204 47 L196 43 Z"/><path d="M55 144 L51 148 L52 163 L56 177 L65 194 L74 204 L89 215 L104 222 L109 221 L112 218 L113 215 L112 211 L107 207 L101 205 L91 199 L81 190 L73 179 L69 170 L66 158 L65 148 L63 145 L59 143 Z"/></g></svg></div><strong>Preparando Conteúdo</strong><div class="loader-bar"></div></div></div>
-<main class="stage"><section class="copy"><div class="kicker"><span class="material-symbols-rounded">lightbulb</span><span>Curiosidades</span></div><h1 id="title"></h1><p class="body" id="text"></p></section><section class="media glass" id="media"><img id="image" alt=""><span class="material-symbols-rounded big-icon" id="icon">auto_awesome</span><div class="media-footer"><span class="tag" id="tag"></span></div></section></main><div class="pv-orb a"></div><div class="pv-orb b"></div><div class="pv-wave"></div></div>
+:root{--paper:#f8f8ff;--ink:#1b1947;--accent:#5140ba;--field:#29245b;--muted:#363755;--detail:#c7f675}
+body{background:var(--paper);color:var(--ink)}
+.stage{padding:0;grid-template-columns:59% 41%;grid-template-rows:100%;align-items:stretch;animation:none}
+.picture{position:relative;overflow:hidden;background:var(--field);display:grid;place-items:center;isolation:isolate}
+.art{position:absolute;inset:0;display:grid;place-items:center}
+.art svg{width:74%;height:78%}
+.copy{min-width:0;min-height:0;margin:6vh 4vw;display:grid;align-items:center}
+.story{min-width:0;font-size:2vw;overflow-wrap:anywhere}
+.topic{display:flex;align-items:center;gap:.8em;font-weight:800;font-size:.84em;line-height:1.25;color:var(--accent);margin-bottom:1.65em}
+.topic strong{border-left:.25em solid var(--accent);padding-left:.6em}
+.topic span{font-weight:600;color:var(--muted);padding-left:.8em;border-left:1px solid #a3a6ae}
+h1{font-size:1.92em;line-height:1.09;font-weight:850;letter-spacing:-.036em;text-wrap:balance}
+p{font-size:1em;line-height:1.36;font-weight:600;margin:1.12em 0 0;color:var(--muted);text-wrap:pretty}
+#image{position:absolute;width:100%;height:100%;object-fit:contain;inset:0;opacity:0;transition:opacity .4s}
+.has-image #image{opacity:1}
+.has-image .art{display:none}
+.boot{background:var(--field);color:white;transition-duration:.22s}
+.boot b{font:700 min(6vw,5vh) "Segoe UI",sans-serif}
+.boot b:after{content:"";display:block;margin:.65em auto 0;height:.1em;width:2.8em;background:var(--detail);animation:pulse 1s ease-in-out infinite}
+.picture{grid-area:1/2}
+.topic strong{background:var(--field);color:var(--detail);padding:.4em .8em;border:none;border-radius:.35em}
+#image{padding:2.8vmin}
+
+@media(orientation:portrait){
+.stage{grid-template-columns:100%;grid-template-rows:38% 62%}
+.picture{grid-area:1/1}.copy{grid-area:2/1;margin:3.6vh 6vw}
+.topic{margin-bottom:1.15em;font-size:.83em}
+p{margin-top:.85em}
+.source{margin-top:1.3em}
+.caption{font-size:min(3.5vw,2.6vh);padding:.42em 1em}
+.picture:has(.caption:not([hidden])) #image{padding-bottom:5vh}
+}
+</style></head><body><div class="app"><div class="boot" role="status"><b>Curiosidades</b></div>
+<main class="stage">
+<section class="picture" id="media">
+<div class="art" aria-hidden="true"><svg viewBox="0 0 400 400" aria-hidden="true">
+<g stroke="#9493ed" fill="none" stroke-width="2"><circle cx="200" cy="200" r="159" stroke-dasharray="3 9"/><ellipse cx="200" cy="200" rx="195" ry="82" transform="rotate(-34 200 200)"/></g>
+<circle cx="200" cy="200" r="120" fill="#c7f675"/><path d="M160 165c4-59 99-55 85 3-6 25-45 25-45 55" stroke="#29245b" fill="none" stroke-width="25" stroke-linecap="round"/><circle cx="200" cy="268" r="14" fill="#29245b"/>
+<circle cx="71" cy="307" r="18" fill="#ffac75"/><circle cx="323" cy="99" r="11" fill="#b5afff"/>
+<path fill="#fff" d="M87 60l7 23 23 7-23 7-7 23-7-23-23-7 23-7zm228 216 5 15 15 5-15 5-5 15-5-15-15-5 15-5z"/>
+</svg></div>
+<img id="image" alt="">
+</section>
+<section class="copy"><div class="story">
+<div class="topic"><strong>Curiosidades</strong><span id="tag"></span></div>
+<h1 id="title"></h1>
+
+<p id="text"></p>
+
+</div></section></main></div>
 <script src="../shared/panel-v2.js"></script><script src="../shared/pv.js?v=8"></script><script>
-const media=document.getElementById('media'),image=document.getElementById('image'),title=document.getElementById('title'),text=document.getElementById('text'),tag=document.getElementById('tag'),icon=document.getElementById('icon');
+
+// Keep the complete text visible, including after the display rotates or fonts load.
+const copyBox=document.querySelector('.copy');
+const story=document.querySelector('.story');
+function fitStory(){
+  const portrait=matchMedia('(orientation: portrait)').matches;
+  let hi=Math.min(innerWidth*(portrait ? .046:.022),innerHeight*(portrait ? .037:.046));
+  let lo=hi*.42;
+  for(let i=0;i<9;i++){
+    const size=(lo+hi)/2;
+    story.style.fontSize=size+'px';
+    if(story.scrollHeight<=copyBox.clientHeight-2 && story.scrollWidth<=copyBox.clientWidth+1)lo=size;
+    else hi=size;
+  }
+  story.style.fontSize=lo+'px';
+}
+window.addEventListener('resize',fitStory);
+if(document.fonts)document.fonts.ready.then(fitStory);
+const media=document.getElementById('media'),image=document.getElementById('image'),title=document.getElementById('title'),text=document.getElementById('text'),tag=document.getElementById('tag');
 const items=[{"id":"venus-dia-ano","tag":"Espaço","icon":"public","wiki":"Vênus (planeta)","title":"Em Vênus, um dia dura mais que um ano.","text":"Vênus leva cerca de 243 dias terrestres para completar uma rotação, mas apenas 225 dias para dar uma volta ao redor do Sol. E há outro detalhe curioso: o planeta gira no sentido oposto ao da maioria dos planetas."},{"id":"luz-sol","tag":"Espaço","icon":"wb_sunny","wiki":"Sol","title":"A luz do Sol leva pouco mais de oito minutos para chegar até nós.","text":"O Sol está a cerca de 150 milhões de quilômetros da Terra. Mesmo viajando a quase 300 mil quilômetros por segundo, sua luz demora aproximadamente oito minutos e vinte segundos para alcançar o nosso planeta."},{"id":"beija-flor-re","tag":"Natureza","icon":"flutter_dash","wiki":"Beija-flor","title":"O beija-flor consegue voar para trás.","text":"A estrutura das asas permite ao beija-flor pairar quase parado no ar e também fazer algo incomum entre as aves: voar em marcha a ré. Algumas espécies ultrapassam dezenas de batidas de asa por segundo."},{"id":"polvo-camuflagem","tag":"Natureza","icon":"water","wiki":"Polvo","title":"Polvos mudam de aparência em poucos instantes.","text":"Células especiais na pele permitem que muitos polvos alterem cor e padrões rapidamente. A habilidade ajuda na camuflagem, na comunicação e até na hora de surpreender uma presa."},{"id":"torre-eiffel-sol","tag":"Engenharia","icon":"architecture","wiki":"Torre Eiffel","title":"O Sol consegue deslocar o topo da Torre Eiffel.","text":"Quando um lado da estrutura metálica aquece mais que o outro, o ferro se expande de maneira desigual. Esse efeito térmico pode fazer o topo da torre se afastar alguns centímetros do lado iluminado."},{"id":"filtro-barro","tag":"Brasil","icon":"water_drop","wiki":"Filtro de barro","title":"O tradicional filtro de barro brasileiro nasceu no interior de São Paulo.","text":"O modelo se desenvolveu no início do século XX combinando recipientes de cerâmica feitos com argila local e velas filtrantes. Ele se espalhou pelo país por ser simples, barato e funcionar sem eletricidade."},{"id":"lua-programacao","tag":"Tecnologia","icon":"code","wiki":"Lua (linguagem de programação)","title":"Uma linguagem de programação usada no mundo inteiro nasceu no Brasil.","text":"Lua foi criada na PUC-Rio na década de 1990. Leve e flexível, passou a ser usada em jogos, sistemas embarcados e diversos programas que precisam incorporar uma linguagem de scripts."},{"id":"santos-dumont-14bis","tag":"Brasil","icon":"flight","wiki":"14-bis","title":"O 14-bis fez história diante de uma plateia em Paris.","text":"Em 1906, Santos-Dumont realizou voos públicos com o 14-bis na França. A aeronave decolou por seus próprios meios e seus voos foram oficialmente observados por entidades aeronáuticas da época."},{"id":"amazonia-chuva","tag":"Natureza","icon":"forest","wiki":"Rios voadores","title":"A Amazônia ajuda a transportar umidade para regiões distantes.","text":"A água liberada pela floresta por evapotranspiração entra na atmosfera e pode ser carregada pelos ventos. Esses fluxos de vapor, popularmente chamados de rios voadores, influenciam chuvas em outras partes da América do Sul."},{"id":"ano-bissexto","tag":"Ciência","icon":"calendar_month","wiki":"Ano bissexto","title":"O ano bissexto existe porque a Terra não leva exatamente 365 dias para orbitar o Sol.","text":"A volta completa dura aproximadamente 365 dias e um quarto. Sem ajustes no calendário, as datas se afastariam aos poucos das estações do ano, por isso acrescentamos um dia em determinados anos."},{"id":"brasil-biodiversidade","tag":"Brasil","icon":"eco","wiki":"Biodiversidade do Brasil","title":"Poucos países reúnem tantos ambientes naturais diferentes quanto o Brasil.","text":"Amazônia, Cerrado, Mata Atlântica, Caatinga, Pantanal e Pampa formam paisagens muito distintas. Essa variedade de ambientes ajuda a explicar a enorme diversidade de plantas e animais encontrada no país."},{"id":"jupiter-dia","tag":"Espaço","icon":"planet","wiki":"Júpiter (planeta)","title":"Júpiter tem o dia mais curto entre os planetas do Sistema Solar.","text":"Apesar de ser o maior planeta do Sistema Solar, Júpiter gira muito rápido. Uma rotação completa leva cerca de dez horas, criando dias bem mais curtos que os nossos."},{"id":"papel-reciclagem","tag":"Cotidiano","icon":"recycling","wiki":"Papel","title":"O papel pode ganhar várias novas vidas antes de virar resíduo.","text":"Fibras de celulose podem ser reaproveitadas em diferentes ciclos de reciclagem, embora fiquem menores a cada processo. Por isso, a produção de papel reciclado normalmente mistura fibras recuperadas e novas."},{"id":"fotografia-hercules","tag":"Brasil","icon":"photo_camera","wiki":"Hercule Florence","title":"Experimentos pioneiros de fotografia também aconteceram no Brasil.","text":"Na década de 1830, Hercule Florence realizou experiências com processos de reprodução de imagens em Campinas. Seus trabalhos ocorreram de forma independente de outros pioneiros da fotografia na Europa."},{"id":"nuvens-peso","tag":"Ciência","icon":"cloud","wiki":"Nuvem","title":"Uma nuvem pode conter uma quantidade enorme de água sem cair de uma vez.","text":"A água de uma nuvem está distribuída em incontáveis gotículas minúsculas ou cristais de gelo suspensos no ar. Elas só formam chuva quando crescem o suficiente para vencer as correntes de ar que as sustentam."},{"id":"som-espaco","tag":"Espaço","icon":"volume_off","wiki":"Som","title":"No espaço, ninguém ouviria uma explosão do jeito que acontece no cinema.","text":"O som precisa de um meio material, como ar, água ou metal, para se propagar. No quase vácuo do espaço não há partículas suficientes para transportar ondas sonoras como acontece na atmosfera terrestre."},{"id":"capivara-roedor","tag":"Natureza","icon":"pets","wiki":"Capivara","title":"A capivara é o maior roedor vivo do mundo.","text":"Nativa da América do Sul, ela é muito adaptada à vida próxima da água. Seus olhos, orelhas e narinas ficam posicionados no alto da cabeça, ajudando o animal a permanecer parcialmente submerso."},{"id":"cristais-neve","tag":"Ciência","icon":"ac_unit","wiki":"Floco de neve","title":"Flocos de neve seguem a mesma simetria básica, mas raramente são idênticos.","text":"A estrutura molecular do gelo favorece formas com seis lados. Durante a queda, pequenas diferenças de temperatura e umidade alteram o crescimento do cristal e produzem desenhos extremamente variados."}];
 function setImage(url){image.decoding='async';image.onload=()=>media.classList.add('has-image');image.onerror=()=>{media.classList.remove('has-image');image.removeAttribute('src')};if(url)image.src=url;else{image.removeAttribute('src');media.classList.remove('has-image')}}
 async function wikiImage(item){if(!item.wiki)return'';const url='https://pt.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages&piprop=thumbnail&pithumbsize=900&titles='+encodeURIComponent(item.wiki);try{const data=await PV.cachedJSON(url,7*24*60*60*1000,{},5000);const pages=data&&data.query&&data.query.pages?Object.values(data.query.pages):[];return pages[0]&&pages[0].thumbnail&&pages[0].thumbnail.source||''}catch(e){return''}}
-async function load(){const item=pickBalancedPanelItem(items,'curiosidades',x=>x.tag);title.textContent=item.title;text.textContent=item.text;tag.textContent=item.tag;icon.textContent=item.icon||'auto_awesome';setImage(await wikiImage(item));showLoader(220)}
+async function load(){const item=pickBalancedPanelItem(items,'curiosidades',x=>x.tag);title.textContent=item.title;text.textContent=item.text;tag.textContent=item.tag;fitStory();showLoader(200);setImage(await wikiImage(item))}
 load();
 </script></body></html>

@@ -1,17 +1,83 @@
 <!doctype html><html lang="pt-BR"><head><link rel="icon" type="image/svg+xml" sizes="any" href="/assets/pv-telas-soft3d.svg?v=20261202" /><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cultura • PontoView</title><link rel="stylesheet" href="../shared/panel-v2.css"><style>
-:root{--theme-ink:#342835;--theme-muted:#77677b;--theme-accent:#9a6b86;--theme-accent-2:#b98aa4;--theme-soft:#d8bfd0;--bg1:#fcfafc;--bg2:#f4eef3;--bg3:#eadfe8;--blue:#9a6b86;--cyan:#d8bfd0}
-.stage{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:clamp(24px,4vw,68px);align-items:center;min-height:100dvh}.poster{height:min(78vh,740px);min-height:0;aspect-ratio:4/5;border-radius:clamp(26px,3vw,44px);position:relative;overflow:hidden;background:linear-gradient(155deg,rgba(154,107,134,.12),rgba(255,255,255,.55));display:grid;place-items:center}.poster:before,.poster:after{content:"";position:absolute;border-radius:50%;border:1px solid rgba(154,107,134,.16)}.poster:before{width:75%;aspect-ratio:1}.poster:after{width:48%;aspect-ratio:1}.poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .3s ease}.poster.has-image img{opacity:1}.poster.has-image:after{content:"";position:absolute;inset:0;width:auto;aspect-ratio:auto;border:0;border-radius:0;background:linear-gradient(180deg,rgba(45,30,43,.02),rgba(45,30,43,.28))}.poster-icon{font-size:min(18vw,260px);color:rgba(154,107,134,.24)}.poster.has-image .poster-icon{opacity:0}.copy{min-width:0}.copy h1{font-size:clamp(42px,4.9vw,88px);line-height:.96;margin-top:18px;max-width:11ch;letter-spacing:-.045em;text-wrap:balance}.copy p{font-size:clamp(16px,1.28vw,23px);line-height:1.48;max-width:44ch;margin:22px 0 0;font-weight:700}.meta{display:flex;align-items:center;gap:10px;margin-top:clamp(20px,2.2vw,28px);font-weight:900;color:#9a6b86;font-size:clamp(12px,.95vw,15px)}.meta .material-symbols-rounded{font-size:1.45em}
-@media(max-width:1180px),(max-height:700px){.stage{gap:clamp(18px,3vw,38px)}.poster{height:min(72vh,620px);border-radius:28px}.copy h1{font-size:clamp(36px,4.5vw,68px);margin-top:14px}.copy p{font-size:clamp(14px,1.2vw,19px);margin-top:18px}.meta{margin-top:18px}.kicker{font-size:clamp(11px,.9vw,13px)}}
-@media(orientation:portrait){.stage{grid-template-columns:1fr;grid-template-rows:minmax(0,54%) minmax(0,46%);gap:clamp(16px,2.8vh,28px);padding-bottom:clamp(24px,5vh,58px);align-items:stretch}.poster{height:100%;width:100%;aspect-ratio:auto;border-radius:clamp(24px,4vw,34px)}.copy{display:flex;flex-direction:column;justify-content:flex-start;min-height:0}.copy h1{font-size:clamp(38px,8.6vw,72px);line-height:.98;max-width:13ch;margin-top:14px}.copy p{font-size:clamp(15px,3.2vw,21px);line-height:1.42;max-width:46ch;margin-top:16px}.meta{margin-top:16px;font-size:clamp(11px,2.5vw,14px)}}
-@media(orientation:portrait) and (max-width:520px){.stage{grid-template-rows:minmax(0,50%) minmax(0,50%);gap:14px}.poster{border-radius:20px}.copy h1{font-size:clamp(32px,8.9vw,50px);margin-top:10px}.copy p{font-size:clamp(13px,3.45vw,17px);line-height:1.38;margin-top:12px}.meta{margin-top:12px}.kicker{font-size:10px}}
-@media(min-aspect-ratio:21/9){.stage{max-width:1800px;margin-inline:auto;grid-template-columns:minmax(0,1fr) minmax(420px,.78fr)}.poster{height:min(74vh,700px);max-width:760px}.copy h1{font-size:min(4.6vw,88px)}.copy p{font-size:min(1.18vw,22px)}}
-</style></head><body><div class="app"><div class="boot"><div class="loader-card"><div class="loader-mark" aria-hidden="true"><svg viewBox="40 30 215 205"><circle class="core" cx="144.5" cy="136.5" r="47.5" fill="#aebbc5"/><g class="arcs" fill="#8f9ca6"><path d="M190 45 L188 48 L189 55 L208 68 L220 83 L226 98 L228 108 L233 111 L238 110 L242 105 L240 93 L238 90 L237 85 L227 67 L213 53 L204 47 L196 43 Z"/><path d="M55 144 L51 148 L52 163 L56 177 L65 194 L74 204 L89 215 L104 222 L109 221 L112 218 L113 215 L112 211 L107 207 L101 205 L91 199 L81 190 L73 179 L69 170 L66 158 L65 148 L63 145 L59 143 Z"/></g></svg></div><strong>Preparando Conteúdo</strong><div class="loader-bar"></div></div></div>
-<main class="stage"><section class="poster glass" id="poster"><img id="image" alt=""><span class="material-symbols-rounded poster-icon" id="icon">palette</span></section><section class="copy"><div class="kicker"><span class="material-symbols-rounded">palette</span><span id="category"></span></div><h1 id="title"></h1><p class="body" id="text"></p><div class="meta"><span class="material-symbols-rounded">auto_stories</span><span id="why"></span></div></section></main><div class="pv-orb a"></div><div class="pv-orb b"></div><div class="pv-wave"></div></div>
+:root{--paper:#fff8ed;--ink:#361d31;--accent:#9a3727;--field:#48253e;--muted:#473842;--detail:#ffbc7e}
+body{background:var(--paper);color:var(--ink)}
+.stage{padding:0;grid-template-columns:41% 59%;grid-template-rows:100%;align-items:stretch;animation:none}
+.picture{position:relative;overflow:hidden;background:var(--field);display:grid;place-items:center;isolation:isolate}
+.art{position:absolute;inset:0;display:grid;place-items:center}
+.art svg{width:74%;height:78%}
+.copy{min-width:0;min-height:0;margin:6vh 4vw;display:grid;align-items:center}
+.story{min-width:0;font-size:2vw;overflow-wrap:anywhere}
+.topic{display:flex;align-items:center;gap:.8em;font-weight:800;font-size:.84em;line-height:1.25;color:var(--accent);margin-bottom:1.65em}
+.topic strong{border-left:.25em solid var(--accent);padding-left:.6em}
+.topic span{font-weight:600;color:var(--muted);padding-left:.8em;border-left:1px solid #a3a6ae}
+h1{font-size:1.83em;line-height:1.09;font-weight:850;letter-spacing:-.036em;text-wrap:balance}
+p{font-size:1em;line-height:1.36;font-weight:600;margin:1.12em 0 0;color:var(--muted);text-wrap:pretty}
+#image{position:absolute;width:100%;height:100%;object-fit:contain;inset:0;opacity:0;transition:opacity .4s}
+.has-image #image{opacity:1}
+.has-image .art{display:none}
+.boot{background:var(--field);color:white;transition-duration:.22s}
+.boot b{font:700 min(6vw,5vh) "Segoe UI",sans-serif}
+.boot b:after{content:"";display:block;margin:.65em auto 0;height:.1em;width:2.8em;background:var(--detail);animation:pulse 1s ease-in-out infinite}
+h1{font-family:Georgia,serif;font-weight:500;letter-spacing:-.028em}
+#image{padding:3vmin}
+.caption{position:absolute;left:0;bottom:0;color:#fff4e7;background:#48253efa;padding:.7em 1.3em;font-size:min(1.65vw,3.1vh);font-weight:700}
+.picture:has(.caption:not([hidden])) #image{padding-bottom:max(9vh,5vw)}
+.picture:not(.has-image) .art:after{content:"Ilustração";position:absolute;top:2%;right:5%;color:#ffe0be;font-size:min(1.25vw,2.6vh)}
+
+@media(orientation:portrait){
+.stage{grid-template-columns:100%;grid-template-rows:38% 62%}
+.picture{grid-area:1/1}.copy{grid-area:2/1;margin:3.6vh 6vw}
+.topic{margin-bottom:1.15em;font-size:.83em}
+p{margin-top:.85em}
+.source{margin-top:1.3em}
+.caption{font-size:min(3.5vw,2.6vh);padding:.42em 1em}
+.picture:has(.caption:not([hidden])) #image{padding-bottom:6vh}
+.picture:not(.has-image) .art:after{font-size:min(3vw,2vh)}
+}
+</style></head><body><div class="app"><div class="boot" role="status"><b>Cultura</b></div>
+<main class="stage">
+<section class="picture" id="poster">
+<div class="art" aria-hidden="true"><svg viewBox="0 0 360 450" aria-hidden="true">
+<rect width="360" height="450" fill="#ffdfa5"/><path fill="#c74828" d="M0 0h180v225H0z"/>
+<circle cx="180" cy="180" r="130" fill="#f5af45"/><path d="M180 50a130 130 0 0 1 0 260" fill="#452345"/>
+<path d="M0 450V250a90 90 0 0 1 180 0v200" fill="#802f46"/>
+<path fill="#f6e5c8" d="M180 158l-57 117h57M84 308q48 80 96 0"/>
+<path fill="#211e39" d="M180 450q0-180 180-180v180"/>
+<path fill="none" stroke="#ef9668" stroke-width="9" d="M210 450a150 150 0 0 1 150-150M246 450a114 114 0 0 1 114-114M282 450a78 78 0 0 1 78-78"/>
+<circle cx="99" cy="223" r="16" fill="#231e3a"/><circle cx="263" cy="96" r="45" fill="#faede2"/>
+</svg></div>
+<img id="image" alt=""><div class="caption" id="why" hidden></div>
+</section>
+<section class="copy"><div class="story">
+<div class="topic"><strong>Cultura</strong><span id="category"></span></div>
+<h1 id="title"></h1>
+
+<p id="text"></p>
+
+</div></section></main></div>
 <script src="../shared/panel-v2.js"></script><script src="../shared/pv.js?v=8"></script><script>
-const poster=document.getElementById('poster'),image=document.getElementById('image'),icon=document.getElementById('icon'),category=document.getElementById('category'),title=document.getElementById('title'),text=document.getElementById('text'),why=document.getElementById('why');
+
+// Keep the complete text visible, including after the display rotates or fonts load.
+const copyBox=document.querySelector('.copy');
+const story=document.querySelector('.story');
+function fitStory(){
+  const portrait=matchMedia('(orientation: portrait)').matches;
+  let hi=Math.min(innerWidth*(portrait ? .046:.022),innerHeight*(portrait ? .037:.046));
+  let lo=hi*.42;
+  for(let i=0;i<9;i++){
+    const size=(lo+hi)/2;
+    story.style.fontSize=size+'px';
+    if(story.scrollHeight<=copyBox.clientHeight-2 && story.scrollWidth<=copyBox.clientWidth+1)lo=size;
+    else hi=size;
+  }
+  story.style.fontSize=lo+'px';
+}
+window.addEventListener('resize',fitStory);
+if(document.fonts)document.fonts.ready.then(fitStory);
+const poster=document.getElementById('poster'),image=document.getElementById('image'),category=document.getElementById('category'),title=document.getElementById('title'),text=document.getElementById('text'),why=document.getElementById('why');
 const items=[{"id":"tarsila-abaporu","category":"Arte brasileira","icon":"brush","wiki":"Abaporu","title":"Abaporu ajudou a dar forma a uma ideia de Brasil moderno.","text":"Tarsila do Amaral pintou Abaporu em 1928. A figura de proporções inesperadas inspirou o movimento antropofágico, que defendia absorver influências estrangeiras e transformá-las em uma linguagem artística brasileira.","why":"Arte brasileira"},{"id":"portinari-guerra-paz","category":"Arte brasileira","icon":"gallery_thumbnail","wiki":"Guerra e Paz (Candido Portinari)","title":"Dois enormes painéis brasileiros recebem visitantes na sede da ONU.","text":"Candido Portinari produziu Guerra e Paz entre 1952 e 1956. As obras, com cerca de 14 metros de altura cada, foram presenteadas pelo Brasil às Nações Unidas e contrapõem sofrimento e esperança.","why":"Arte monumental"},{"id":"semana-22","category":"Modernismo","icon":"palette","wiki":"Semana de Arte Moderna","title":"Três dias de apresentações ajudaram a sacudir a arte brasileira.","text":"A Semana de Arte Moderna de 1922 reuniu exposições, música, conferências e literatura no Theatro Municipal de São Paulo. O evento virou símbolo da busca por novas linguagens e por uma arte menos presa a modelos tradicionais.","why":"Modernismo brasileiro"},{"id":"niemeyer-curvas","category":"Arquitetura","icon":"architecture","wiki":"Oscar Niemeyer","title":"Oscar Niemeyer transformou curvas em uma assinatura da arquitetura brasileira.","text":"O arquiteto explorou concreto armado para criar formas leves e curvas em projetos como Pampulha e os edifícios monumentais de Brasília. Sua obra ajudou a projetar a arquitetura moderna brasileira internacionalmente.","why":"Arquitetura brasileira"},{"id":"brasilia-patrimonio","category":"Arquitetura","icon":"location_city","wiki":"Brasília","title":"Brasília é uma cidade moderna reconhecida como Patrimônio Mundial.","text":"Planejada por Lúcio Costa e marcada pelos edifícios de Oscar Niemeyer, Brasília foi inaugurada em 1960. Em 1987, seu conjunto urbanístico e arquitetônico entrou na lista de Patrimônio Mundial da UNESCO.","why":"Cidade e patrimônio"},{"id":"teatro-amazonas","category":"Patrimônio","icon":"theater_comedy","wiki":"Teatro Amazonas","title":"Um grande teatro do século XIX está no coração da Amazônia.","text":"Inaugurado em 1896, o Teatro Amazonas é um dos símbolos de Manaus e do ciclo da borracha. Sua arquitetura, decoração e cúpula colorida tornaram o edifício um dos cartões-postais culturais da região.","why":"Patrimônio amazônico"},{"id":"frevo","category":"Cultura popular","icon":"celebration","wiki":"Frevo","title":"O frevo nasceu do encontro entre música de rua, dança e capoeira.","text":"Surgido em Pernambuco, o frevo mistura ritmos de bandas e uma dança marcada por passos rápidos e acrobáticos. Em 2012, a expressão foi reconhecida pela UNESCO como Patrimônio Cultural Imaterial da Humanidade.","why":"Patrimônio vivo"},{"id":"capoeira","category":"Cultura afro-brasileira","icon":"sports_martial_arts","wiki":"Capoeira","title":"Na roda de capoeira, luta, música, dança e memória acontecem ao mesmo tempo.","text":"A prática afro-brasileira reúne movimentos corporais, canto, palmas e instrumentos como o berimbau. A roda de capoeira foi reconhecida pela UNESCO como Patrimônio Cultural Imaterial da Humanidade em 2014.","why":"Cultura e resistência"},{"id":"samba-roda","category":"Música","icon":"music_note","wiki":"Samba de roda","title":"O samba de roda do Recôncavo guarda raízes profundas da música brasileira.","text":"Na Bahia, canto, palmas, instrumentos e dança formam uma tradição transmitida entre gerações. A expressão foi uma das primeiras manifestações brasileiras reconhecidas pela UNESCO como patrimônio cultural imaterial.","why":"Música e tradição"},{"id":"pixinguinha-choro","category":"Música","icon":"library_music","wiki":"Pixinguinha","title":"Pixinguinha ajudou o choro a ganhar uma linguagem que atravessou gerações.","text":"Flautista, saxofonista, compositor e arranjador, Pixinguinha foi decisivo para a música popular brasileira no século XX. Suas composições e arranjos aproximaram tradição, sofisticação harmônica e música urbana.","why":"Música brasileira"},{"id":"chiquinha","category":"Música","icon":"piano","wiki":"Chiquinha Gonzaga","title":"Chiquinha Gonzaga abriu caminhos na música muito antes de isso ser comum para mulheres.","text":"Pianista, compositora e maestrina, ela construiu uma carreira profissional no fim do século XIX e início do XX. Sua obra passou pelo teatro, pelas danças populares e pelo carnaval, ajudando a moldar a música urbana brasileira.","why":"Pioneirismo musical"},{"id":"machado","category":"Literatura","icon":"menu_book","wiki":"Machado de Assis","title":"Machado de Assis transformou observação do cotidiano em literatura universal.","text":"Com ironia e narradores pouco confiáveis, o escritor explorou vaidade, ambição, relações sociais e contradições humanas. Obras como Memórias Póstumas de Brás Cubas continuam surpreendentemente modernas.","why":"Literatura brasileira"},{"id":"clarice","category":"Literatura","icon":"auto_stories","wiki":"Clarice Lispector","title":"Clarice Lispector fez da vida interior o centro de histórias aparentemente simples.","text":"Em romances e contos, a escritora transformava situações comuns em momentos de descoberta, estranhamento e reflexão. Seu estilo singular tornou Clarice uma das autoras brasileiras mais lidas e estudadas.","why":"Literatura brasileira"},{"id":"cordel","category":"Cultura popular","icon":"book_2","wiki":"Literatura de cordel","title":"O cordel transforma histórias em versos feitos para circular entre pessoas.","text":"Muito associado ao Nordeste brasileiro, o cordel reúne poesia popular, narrativa e xilogravura. Os folhetos abordam humor, acontecimentos, lendas, romances e personagens, preservando uma forte tradição de oralidade.","why":"Poesia popular"},{"id":"bumba-boi","category":"Cultura popular","icon":"festival","wiki":"Bumba meu boi","title":"No Bumba meu boi, um boi morre, renasce e reúne muitas tradições pelo caminho.","text":"A celebração combina música, teatro, dança, bordados e personagens de diferentes matrizes culturais. O complexo cultural do Bumba meu boi do Maranhão foi reconhecido pela UNESCO como patrimônio imaterial em 2019.","why":"Festa e tradição"},{"id":"queijo-minas","category":"Cultura alimentar","icon":"restaurant","wiki":"Queijo Minas artesanal","title":"Fazer queijo também pode ser uma forma de patrimônio cultural.","text":"Os modos tradicionais de produzir Queijo Minas Artesanal guardam técnicas transmitidas entre gerações e ligadas ao território. Em 2024, esse saber passou a integrar a lista de Patrimônio Cultural Imaterial da Humanidade da UNESCO.","why":"Saberes e sabores"},{"id":"aleijadinho","category":"Arte colonial","icon":"sculpture","wiki":"Aleijadinho","title":"Pedra-sabão e madeira ajudaram a criar uma das marcas do barroco brasileiro.","text":"Aleijadinho atuou em Minas Gerais entre os séculos XVIII e XIX, trabalhando como escultor, entalhador e arquiteto. Suas obras em igrejas e santuários se tornaram referências da arte colonial no Brasil.","why":"Barroco brasileiro"},{"id":"kusiwa","category":"Cultura indígena","icon":"draw","wiki":"Arte Kusiwa","title":"Para o povo Wajãpi, desenhos também carregam conhecimento e memória.","text":"A Arte Kusiwa reúne grafismos aplicados ao corpo e a objetos, ligados a narrativas e conhecimentos do povo Wajãpi do Amapá. A tradição foi reconhecida pela UNESCO como patrimônio cultural imaterial.","why":"Cultura indígena"}];
 function setImage(url){image.decoding='async';image.onload=()=>poster.classList.add('has-image');image.onerror=()=>{poster.classList.remove('has-image');image.removeAttribute('src')};if(url)image.src=url;else{image.removeAttribute('src');poster.classList.remove('has-image')}}
 async function wikiImage(item){if(!item.wiki)return'';const url='https://pt.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages&piprop=thumbnail&pithumbsize=900&titles='+encodeURIComponent(item.wiki);try{const data=await PV.cachedJSON(url,7*24*60*60*1000,{},5000);const pages=data&&data.query&&data.query.pages?Object.values(data.query.pages):[];return pages[0]&&pages[0].thumbnail&&pages[0].thumbnail.source||''}catch(e){return''}}
-async function load(){const item=pickBalancedPanelItem(items,'cultura',x=>x.category);category.textContent=item.category;title.textContent=item.title;text.textContent=item.text;why.textContent=item.why;icon.textContent=item.icon||'palette';setImage(await wikiImage(item));showLoader(220)}
+async function load(){const item=pickBalancedPanelItem(items,'cultura',x=>x.category);category.textContent=item.category;title.textContent=item.title;text.textContent=item.text;why.textContent=item.why;why.hidden=!item.why || item.why===item.category;fitStory();showLoader(200);setImage(await wikiImage(item))}
 load();
 </script></body></html>
