@@ -1,8 +1,6 @@
 <!doctype html><html lang="pt-BR"><head><link rel="icon" type="image/svg+xml" sizes="any" href="/assets/pv-telas-soft3d.svg?v=20261202" /><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sustentabilidade • PontoView</title><link rel="stylesheet" href="../shared/panel-v2.css"><style>
 body{background:var(--paper);color:var(--text)}
 .copy{display:flex;flex-direction:column;min-width:0}
-.pill{order:-1;display:flex;align-items:center;gap:.7em;color:var(--accent);font-size:min(1.85vw,3.2vh);font-weight:800;margin-bottom:1.3em}
-#category{border-left:1px solid;padding-left:.7em}
 h1{font-size:min(4.85vw,8.5vh);line-height:1.09;letter-spacing:-.035em;font-weight:800;text-wrap:balance}
 .detail{margin:1em 0 0;font-size:min(2.6vw,4.5vh);line-height:1.35;color:var(--muted);font-weight:600;text-wrap:pretty}
 .visual{display:grid;place-items:center}
@@ -18,11 +16,12 @@ h1{font-family:Georgia,serif;font-weight:normal}
 .copy{grid-area:2/1}
 .visual{grid-area:1/1}
 .visual{width:min(38vw,24vh)}
-.pill{justify-content:center;font-size:min(3.6vw,2.8vh);margin-bottom:1em}
 h1{font-size:min(8.2vw,6.1vh)}
 .detail{font-size:min(5vw,3.8vh)}
 }
-</style></head><body><div class="app"><main class="stage"><section class="visual"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path id="icon"/></svg></section><section class="copy"><h1 id="title"></h1><p class="detail" id="detail"></p><div class="pill"><span>Sustentabilidade</span><span id="category"></span></div></section></main></div>
+:root{--badge-bg:#244b37;--badge-fg:#dfefad}
+.pv-badge{order:-1}
+</style><link rel="stylesheet" href="../shared/pv-badge.css?v=1"></head><body><div class="app"><main class="stage"><section class="visual"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path id="icon"/></svg></section><section class="copy"><h1 id="title"></h1><p class="detail" id="detail"></p><div class="pv-badge"><strong>Sustentabilidade</strong><span id="category"></span></div></section></main></div>
 <script src="../shared/panel-v2.js"></script><script>
 const items=[{"icon":"water_drop","category":"Água","title":"Feche a torneira enquanto não estiver usando.","detail":"Alguns segundos de atenção evitam desperdício sem exigir nenhum esforço extra."},{"icon":"lightbulb","category":"Energia","title":"Saiu do ambiente? Apague a luz.","detail":"Economizar energia começa em decisões pequenas e repetidas todos os dias."},{"icon":"recycling","category":"Resíduos","title":"Antes de descartar, veja se dá para reaproveitar.","detail":"Separar materiais corretamente facilita a reciclagem e reduz o volume de lixo."},{"icon":"local_drink","category":"Descartáveis","title":"Uma garrafa reutilizável pode evitar dezenas de copos.","detail":"Trocas simples no cotidiano diminuem o uso de materiais de vida muito curta."},{"icon":"shopping_bag","category":"Consumo","title":"Nem toda compra precisa ser imediata.","detail":"Perguntar “eu realmente preciso disso?” é uma das formas mais simples de consumir melhor."},{"icon":"eco","category":"Natureza","title":"Cuidar do entorno também conta.","detail":"Evite jogar resíduos no chão e preserve áreas verdes, mesmo as pequenas."}];
 const symbols={

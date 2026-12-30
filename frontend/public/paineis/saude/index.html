@@ -1,8 +1,6 @@
 <!doctype html><html lang="pt-BR"><head><link rel="icon" type="image/svg+xml" sizes="any" href="/assets/pv-telas-soft3d.svg?v=20261202" /><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dicas de Saúde • PontoView</title><link rel="stylesheet" href="../shared/panel-v2.css"><style>
 body{background:var(--paper);color:var(--text)}
 .copy{display:flex;flex-direction:column;min-width:0}
-.pill{order:-1;display:flex;align-items:center;gap:.7em;color:var(--accent);font-size:min(1.85vw,3.2vh);font-weight:800;margin-bottom:1.3em}
-#category{border-left:1px solid;padding-left:.7em}
 h1{font-size:min(4.85vw,8.5vh);line-height:1.09;letter-spacing:-.035em;font-weight:800;text-wrap:balance}
 .detail{margin:1em 0 0;font-size:min(2.6vw,4.5vh);line-height:1.35;color:var(--muted);font-weight:600;text-wrap:pretty}
 .visual{display:grid;place-items:center}
@@ -17,11 +15,12 @@ h1{font-size:min(4.85vw,8.5vh);line-height:1.09;letter-spacing:-.035em;font-weig
 .copy{grid-area:2/1}
 .visual{grid-area:1/1}
 .visual{width:min(38vw,24vh)}
-.pill{justify-content:center;font-size:min(3.6vw,2.8vh);margin-bottom:1em}
 h1{font-size:min(8.2vw,6.1vh)}
 .detail{font-size:min(5vw,3.8vh)}
 }
-</style></head><body><div class="app"><main class="stage"><section class="visual"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path id="icon"/></svg></section><section class="copy"><h1 id="title"></h1><p class="detail" id="detail"></p><div class="pill"><span>Dicas de saúde</span><span id="category"></span></div></section></main></div>
+:root{--badge-bg:#066968;--badge-fg:#e0fffa}
+.pv-badge{order:-1}
+</style><link rel="stylesheet" href="../shared/pv-badge.css?v=1"></head><body><div class="app"><main class="stage"><section class="visual"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path id="icon"/></svg></section><section class="copy"><h1 id="title"></h1><p class="detail" id="detail"></p><div class="pv-badge"><strong>Dicas de Saúde</strong><span id="category"></span></div></section></main></div>
 <script src="../shared/panel-v2.js"></script><script>
 const items=[{"icon":"water_drop","category":"Hidratação","title":"Água por perto facilita o hábito.","detail":"Deixe uma garrafa visível e beba pequenos goles ao longo do dia."},{"icon":"visibility","category":"Descanso visual","title":"Seus olhos também precisam de pausa.","detail":"A cada período diante de telas, olhe para um ponto distante por alguns segundos."},{"icon":"directions_walk","category":"Movimento","title":"Seu corpo gosta de pequenas pausas.","detail":"Se estiver sentado há muito tempo, levante, caminhe um pouco e mude de posição."},{"icon":"bedtime","category":"Sono","title":"Uma rotina previsível ajuda a desacelerar.","detail":"Tente manter horários semelhantes para dormir e acordar, inclusive nos dias mais tranquilos."},{"icon":"self_improvement","category":"Respiração","title":"Alguns segundos de calma já mudam o ritmo.","detail":"Inspire devagar, solte o ar com tranquilidade e perceba como o corpo responde."},{"icon":"restaurant","category":"Alimentação","title":"Comer com atenção também é cuidado.","detail":"Faça as refeições sem tanta pressa e observe sinais de fome e saciedade."}];
 const symbols={

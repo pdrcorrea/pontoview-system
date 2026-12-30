@@ -1,0 +1,23 @@
+/* Shared panel name and contextual label */
+.pv-badge{
+  display:flex;align-items:center;gap:.82em;min-width:0;
+  font:500 min(1.9vw,3.3vh)/1.2 "Segoe UI",system-ui,sans-serif;
+  color:var(--badge-text,#1c2c46);margin:0 0 1.25em;
+}
+.pv-badge strong{
+  background:var(--badge-bg);color:var(--badge-fg);border-radius:.35em;
+  font-size:1em;line-height:1.2;margin:0;padding:.43em .8em;white-space:nowrap;font-weight:800;letter-spacing:normal;
+}
+.pv-badge span{
+  color:inherit;min-width:0;overflow-wrap:anywhere;
+  padding:.08em 0 .08em .82em;border-left:1px solid #98a0ae;
+}
+.pv-badge span:empty{display:none}
+.story .pv-badge{font-size:.86em}
+header .pv-badge{font-size:min(2vw,3.5vh);margin:0;max-width:none}
+@media(orientation:portrait){
+  .pv-badge{font-size:min(3.85vw,2.9vh);justify-content:center;margin-bottom:1em}
+  .story .pv-badge{font-size:min(.85em,3.7vw);justify-content:flex-start}
+  header .pv-badge{font-size:3.5vw}
+  #todayLabel,.head .updated{font-size:2.9vw}
+}

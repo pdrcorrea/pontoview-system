@@ -7,9 +7,6 @@ body{background:var(--paper);color:var(--ink)}
 .art svg{width:74%;height:78%}
 .copy{min-width:0;min-height:0;margin:6vh 4vw;display:grid;align-items:center}
 .story{min-width:0;font-size:2vw;overflow-wrap:anywhere}
-.topic{display:flex;align-items:center;gap:.8em;font-weight:800;font-size:.84em;line-height:1.25;color:var(--accent);margin-bottom:1.65em}
-.topic strong{border-left:.25em solid var(--accent);padding-left:.6em}
-.topic span{font-weight:600;color:var(--muted);padding-left:.8em;border-left:1px solid #a3a6ae}
 h1{font-size:1.83em;line-height:1.09;font-weight:850;letter-spacing:-.036em;text-wrap:balance}
 p{font-size:1em;line-height:1.36;font-weight:600;margin:1.12em 0 0;color:var(--muted);text-wrap:pretty}
 #image{position:absolute;width:100%;height:100%;object-fit:contain;inset:0;opacity:0;transition:opacity .4s}
@@ -27,14 +24,14 @@ h1{font-family:Georgia,serif;font-weight:500;letter-spacing:-.028em}
 @media(orientation:portrait){
 .stage{grid-template-columns:100%;grid-template-rows:38% 62%}
 .picture{grid-area:1/1}.copy{grid-area:2/1;margin:3.6vh 6vw}
-.topic{margin-bottom:1.15em;font-size:.83em}
 p{margin-top:.85em}
 .source{margin-top:1.3em}
 .caption{font-size:min(3.5vw,2.6vh);padding:.42em 1em}
 .picture:has(.caption:not([hidden])) #image{padding-bottom:6vh}
 .picture:not(.has-image) .art:after{font-size:min(3vw,2vh)}
 }
-</style></head><body><div class="app"><div class="boot" role="status"><b>Cultura</b></div>
+:root{--badge-bg:#48253e;--badge-fg:#ffdbad}
+</style><link rel="stylesheet" href="../shared/pv-badge.css?v=1"></head><body><div class="app"><div class="boot" role="status"><b>Cultura</b></div>
 <main class="stage">
 <section class="picture" id="poster">
 <div class="art" aria-hidden="true"><svg viewBox="0 0 360 450" aria-hidden="true">
@@ -49,7 +46,7 @@ p{margin-top:.85em}
 <img id="image" alt=""><div class="caption" id="why" hidden></div>
 </section>
 <section class="copy"><div class="story">
-<div class="topic"><strong>Cultura</strong><span id="category"></span></div>
+<div class="pv-badge"><strong>Cultura</strong><span id="category"></span></div>
 <h1 id="title"></h1>
 
 <p id="text"></p>

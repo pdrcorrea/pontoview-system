@@ -49,9 +49,10 @@ body{background:#071624;color:#f4f8ff;font-variant-numeric:tabular-nums}
 .waiting:after{content:"";width:2.8em;height:.32em;border-radius:1em;background:currentColor;animation:waiting 1s ease-in-out alternate infinite}
 @keyframes waiting{from{transform:scaleX(.25);opacity:.45}to{transform:scaleX(1)}}
 @media(prefers-reduced-motion:reduce){.waiting:after{animation:none}}
-</style></head><body><div class="app"><div class="boot"><div class="waiting" role="status"><b>Economia</b><span>Atualizando dados…</span></div></div>
+:root{--badge-bg:#65e9bc;--badge-fg:#08283a;--badge-text:white}
+</style><link rel="stylesheet" href="../shared/pv-badge.css?v=1"></head><body><div class="app"><div class="boot"><div class="waiting" role="status"><b>Economia</b><span>Atualizando dados…</span></div></div>
 <main class="stage">
-<header class="head"><div class="kicker"><svg viewBox="0 0 40 40" aria-hidden="true" stroke="currentColor" stroke-width="2" fill="currentColor"><path d="M7 13v24M20 4v27M33 1v23"/><rect x="4" y="18" width="6" height="12"/><rect x="17" y="10" width="6" height="15" fill="#071624"/><rect x="30" y="6" width="6" height="10"/></svg>Economia agora</div><div class="updated" id="updated"></div></header>
+<header class="head"><div class="pv-badge"><strong>Economia</strong><span>Cotações</span></div><div class="updated" id="updated"></div></header>
 <section class="board" aria-label="Cotações e variações">
 <div class="columns"><span>Moeda</span><span>Cotação</span><span>Variação (%)</span></div>
 <article class="metric usd-card"><div class="metric-heading"><span class="coin" aria-hidden="true">$</span><div class="label">Dólar comercial</div></div><div class="value" id="usd">--</div><div class="note" id="usdNote">Variação indisponível</div></article>

@@ -106,7 +106,9 @@ h1{max-width:70vw;overflow-wrap:anywhere}
 .waiting:after{content:"";width:2.8em;height:.32em;border-radius:1em;background:currentColor;animation:waiting 1s ease-in-out alternate infinite}
 @keyframes waiting{from{transform:scaleX(.25);opacity:.45}to{transform:scaleX(1)}}
 @media(prefers-reduced-motion:reduce){.waiting:after{animation:none}}
-</style></head><body>
+:root{--badge-bg:#123b61;--badge-fg:#fff;--badge-text:#123b61}
+header{gap:2vw}#todayLabel{flex:none}
+</style><link rel="stylesheet" href="../shared/pv-badge.css?v=1"></head><body>
 <div id="loading"><div class="waiting" role="status"><b>Previsão do tempo</b><span>Atualizando dados…</span></div></div>
 <div id="error">Previsão temporariamente indisponível</div>
 <svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
@@ -128,7 +130,7 @@ h1{max-width:70vw;overflow-wrap:anywhere}
 <symbol id="snow" viewBox="0 0 176 166"><use href="#cloud"/><path stroke="#5799d4" stroke-width="15" stroke-linecap="round" d="M45 125h1m40 16h1m40-16h1"/></symbol>
 <symbol id="fog" viewBox="0 0 176 166"><use href="#cloud"/><path stroke="#7795ac" stroke-width="9" stroke-linecap="round" d="M16 115h125m-99 23h116"/></symbol>
 </defs></svg>
-<header><h1 id="place">Localizando…</h1><span id="todayLabel"></span></header>
+<header><h1 class="pv-badge"><strong>Previsão do tempo</strong><span id="place">Localizando…</span></h1><span id="todayLabel"></span></header>
 <main>
 <div class="today">
 <strong id="temp">—</strong>
