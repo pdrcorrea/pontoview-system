@@ -21,3 +21,16 @@ export function isAmbientItem(item: unknown): item is AmbientItem {
   const x = item as AmbientItem;
   return SLUGS.has(x.slug) && typeof x.title === "string" && typeof x.description === "string" && AMBIENT_CATEGORIES.includes(x.category) && typeof x.thumbnail === "string" && /^data:image\/(jpeg|webp);base64,/.test(x.thumbnail) && Number.isFinite(x.duration) && x.duration > 0;
 }
+
+let catalogPromise: Promise<AmbientItem[]> | null = null;
+export function readAmbientCatalog() {
+  if (!catalogPromise) {
+    catalogPromise = fetch(AMBIENT_CATALOG_URL).then(async response => {
+      if (!response.ok) throw new Error("Não foi possível carregar os ambientes.");
+      const list: unknown = await response.json();
+      if (!Array.isArray(list) || list.length !== 28 || !list.every(isAmbientItem)) throw new Error("Catálogo de ambientes inválido.");
+      return list as AmbientItem[];
+    }).catch(error => { catalogPromise = null; throw error; });
+  }
+  return catalogPromise;
+}

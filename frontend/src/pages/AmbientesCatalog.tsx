@@ -5,23 +5,11 @@ import { AddToPlaylist } from "../components/AddToPlaylist";
 import { AsyncButton, FormMessage, Modal } from "../components/ui";
 import { supabase } from "../lib/supabase";
 import type { Media } from "../types";
-import { AMBIENT_CATALOG_URL, AMBIENT_CATEGORIES, ambientPath, ambientSlugFromUrl, ambientUrl, isAmbientItem, type AmbientItem } from "../ambientCatalog";
+import { AMBIENT_CATEGORIES, ambientPath, ambientSlugFromUrl, ambientUrl, readAmbientCatalog, type AmbientItem } from "../ambientCatalog";
 import "./ambientes-catalog.css";
 
 const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 type PlaylistMedia = Pick<Media,"id"|"name"|"type"|"duration_seconds">;
-let catalogPromise: Promise<AmbientItem[]> | null = null;
-function readCatalog() {
-  if (!catalogPromise) {
-    catalogPromise = fetch(AMBIENT_CATALOG_URL).then(async response => {
-      if (!response.ok) throw new Error("Não foi possível carregar os ambientes.");
-      const list: unknown = await response.json();
-      if (!Array.isArray(list) || list.length !== 28 || !list.every(isAmbientItem)) throw new Error("Catálogo de ambientes inválido.");
-      return list as AmbientItem[];
-    }).catch(error => { catalogPromise = null; throw error; });
-  }
-  return catalogPromise;
-}
 export function AmbientesCatalog({ search }: { search: string }) {
   const { organization, user } = useAuth();
   const [items,setItems] = useState<AmbientItem[]>([]);
@@ -39,7 +27,7 @@ export function AmbientesCatalog({ search }: { search: string }) {
   const closePreview = useCallback(() => { setImmersive(false); setPreview(null); }, []);
   useEffect(() => {
     let live = true;
-    void readCatalog().then(data => { if (live) setItems(data); }).catch(cause => { if(live) setError(cause instanceof Error?cause.message:"Falha ao carregar ambientes."); }).finally(() => { if(live) setCatalogLoading(false); });
+    void readAmbientCatalog().then(data => { if (live) setItems(data); }).catch(cause => { if(live) setError(cause instanceof Error?cause.message:"Falha ao carregar ambientes."); }).finally(() => { if(live) setCatalogLoading(false); });
     return () => { live=false; };
   },[]);
   useEffect(() => {

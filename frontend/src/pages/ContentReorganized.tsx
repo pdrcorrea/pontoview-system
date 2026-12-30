@@ -16,6 +16,8 @@ import {
   Link2,
   MessageSquareText,
   MoreHorizontal,
+  Pencil,
+  Play,
   ListPlus,
   Search,
   Sparkles,
@@ -49,6 +51,9 @@ import {
   type SeasonalCampaign,
 } from "../seasonalCampaigns";
 import type { Media, MediaType } from "../types";
+import { readAmbientCatalog, ambientSlugFromUrl } from "../ambientCatalog";
+import "./catalog-cards.css";
+import "./library-cards.css";
 import "../webpage-security.css";
 
 type Source = "youtube" | "drive" | "webpage" | "app" | "message";
@@ -103,12 +108,52 @@ function mediaLabel(item: Media) {
     if (group === "commemorative") return "Data comemorativa";
     return "Campanha sazonal";
   }
-  if (item.metadata?.ambient_scene) return "Ambiente";
+  if (sceneSlug(item)) return "Ambiente";
   if (isPanelMedia(item)) return "Painel PontoView";
   return typeLabel[item.type];
 }
 
+function sceneSlug(item: Media) {
+  return String(item.metadata?.ambient_scene || ambientSlugFromUrl(item.page_url) || "");
+}
+
+function libraryCover(item: Media, scenes: Map<string, string>) {
+  const seasonal = item.type === "app" && seasonalCampaignByKey(item.app_key);
+  if (seasonal) return "/catalog-covers/" + seasonal.route.split("/")[2] + ".webp";
+  if (item.type === "webpage") {
+    const scene = sceneSlug(item);
+    if (scene) return scenes.get(scene);
+    const panel = PANEL_CATALOG.find(p => p.key === item.metadata?.panel_key ||
+      item.page_url?.split(/[?#]/)[0].endsWith("/paineis/" + p.slug + "/"));
+    if (panel) return "/catalog-covers/" + panel.slug + ".webp";
+  }
+  return item.thumbnail_url;
+}
+
+function LibraryCover({ item, scenes }: { item: Media; scenes: Map<string, string> }) {
+  const src = libraryCover(item, scenes);
+  const message = item.type === "message" ? String(item.message_content?.body || "") : "";
+  const videoUrl = item.type === "drive_video" && item.drive_file_id
+    ? "https://drive.google.com/file/d/" + encodeURIComponent(item.drive_file_id) + "/view"
+    : item.type === "youtube" && item.youtube_video_id
+      ? "https://www.youtube.com/watch?v=" + encodeURIComponent(item.youtube_video_id)
+      : null;
+  let host = "";
+  if (item.type === "webpage" && !isPanelMedia(item) && item.page_url) {
+    try { host = new URL(item.page_url).hostname; } catch { /* Legacy URL */ }
+  }
+  return <div className={`tile-cover library-cover library-${item.type}`}>
+    <div className="library-fallback" aria-hidden="true">{thumbIcon(item)}{(host || message) && <b>{host || message}</b>}</div>
+    {item.type === "drive_image" || item.type === "drive_video"
+      ? <DriveThumbnail mediaId={item.id} />
+      : src && <img key={src} src={src} alt="" loading="lazy" onError={event => { event.currentTarget.hidden = true; }} />}
+    {videoUrl && <a className="library-play" href={videoUrl} target="_blank" rel="noopener noreferrer" aria-label={`Abrir vídeo ${item.name} em nova aba`}><Play size={18} /></a>}
+  </div>;
+}
+
 export function ContentReorganizedPage() {
+  const [menu, setMenu] = useState<string | null>(null);
+  const [scenes, setScenes] = useState(new Map<string, string>());
   const { organization, user } = useAuth();
   const [items, setItems] = useState<Media[]>([]);
   const [messages, setMessages] = useState<ExistingMessage[]>([]);
@@ -159,11 +204,21 @@ export function ContentReorganizedPage() {
     void loadMessages();
   }, [modal, source, loadMessages]);
 
+  const needsScenes = items.some(item => Boolean(sceneSlug(item)));
+  useEffect(() => {
+    if (!needsScenes) return;
+    let live = true;
+    void readAmbientCatalog().then(list => {
+      if (live) setScenes(new Map(list.map(scene => [scene.slug, scene.thumbnail])));
+    }).catch(() => { /* Keep the fallback if the catalog is offline. */ });
+    return () => { live = false; };
+  }, [needsScenes]);
+
   const shown = useMemo(() => {
     const query = search.toLowerCase().trim();
     return items.filter((item) => {
       const matchesFilter = filter === "all"
-        || (filter === "panel" ? isPanelMedia(item) : item.type === filter);
+        || (filter === "panel" ? isPanelMedia(item) : filter === "webpage" ? item.type === "webpage" && !isPanelMedia(item) : item.type === filter);
       return matchesFilter && item.name.toLowerCase().includes(query);
     });
   }, [items, filter, search]);
@@ -550,38 +605,50 @@ export function ContentReorganizedPage() {
       <PageHead eyebrow="Biblioteca" title="Conteúdo" text="Google Drive, YouTube, páginas web, Painéis PontoView e comunicados em uma única biblioteca." action="Adicionar conteúdo" onAction={() => { setError(null); setModal(true); }} />
 
       <Link to="/apps?tab=ambientes" className="btn secondary ambient-entry"><Sparkles size={17}/> Explorar ambientes</Link>
-      <div className="toolbar content-toolbar">
-        <div className="tabs">
+      <div className="panel-catalog-toolbar">
+        <div className="panel-catalog-tabs">
           {([
-            ["all", "Todos"], ["drive_video", "Vídeos"], ["drive_image", "Imagens"], ["youtube", "YouTube"], ["panel", "Painéis"], ["message", "Comunicados"],
-          ] as Array<[Filter, string]>).map(([id, label]) => <button key={id} className={filter === id ? "selected" : ""} onClick={() => setFilter(id)}>{label}</button>)}
+            ["all", "Todos"], ["drive_video", "Vídeos"], ["drive_image", "Imagens"], ["youtube", "YouTube"], ["panel", "Painéis"], ["webpage", "Sites"], ["message", "Comunicados"],
+          ] as Array<[Filter, string]>).map(([id, label]) => <button key={id} aria-pressed={filter === id} className={filter === id ? "active" : ""} onClick={() => setFilter(id)}>{label}</button>)}
         </div>
-        <label className="inline-search"><Search /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar conteúdo" /></label>
+        <label className="panel-catalog-search"><Search /><input type="search" aria-label="Buscar conteúdo" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar conteúdo" /></label>
       </div>
 
       <FormMessage error={!modal ? error : null} />
       <FormMessage success={playlistSuccess} />
       {shown.length ? (
-        <div className="media-grid">
-          {shown.map((item) => (
-            <article className="media-card" key={item.id}>
-              <div className={`media-thumb ${item.type === "youtube" ? "youtube-thumb" : `thumb-${item.id.charCodeAt(0) % 4}`}`}>
-                {thumbIcon(item)}
-                {item.type === "drive_image" || item.type === "drive_video" ? <DriveThumbnail mediaId={item.id} /> : item.thumbnail_url ? <img src={item.thumbnail_url} alt="" onError={(event) => { event.currentTarget.style.display = "none"; }} /> : null}
-                <span>{formatDuration(item.duration_seconds)}</span>
+        <div className="panel-tiles library-grid">
+          {shown.map(item => (
+            <article className="panel-tile" key={item.id}>
+              <LibraryCover item={item} scenes={scenes} />
+              <div className="tile-body">
+                <h2>{item.name}</h2>
+                <small>{mediaLabel(item)} · {formatDuration(item.duration_seconds)}</small>
+                <span className="library-network">{item.online_required ? <><Wifi size={14} /> Requer internet</> : <><Check size={14} /> Disponível no cache</>}</span>
               </div>
-              <div className="media-info">
-                <b>{item.name}</b><span>{mediaLabel(item)}</span>
-                <small className={item.online_required ? "requires-net" : "offline-ready"}>{item.online_required ? <><Wifi size={11} /> Requer internet</> : <>Disponível no cache</>}</small>
-              </div>
-              <div className="media-actions">
-                <button className="icon-button" title="Adicionar à playlist" aria-label={`Adicionar ${item.name} à playlist`} onClick={() => { setPlaylistSuccess(null); setPlaylistMedia(item); }}><ListPlus size={17} /></button>
-                <button className="icon-button" title="Editar" onClick={() => setEditing(item)}><MoreHorizontal size={17} /></button>
-                <button className="icon-button danger-hover" title="Remover" onClick={() => void archive(item)}><Trash2 size={17} /></button>
+              <div className="tile-actions">
+                <button type="button" className="btn primary" aria-label={`Adicionar ${item.name} à playlist`} onClick={() => { setPlaylistSuccess(null); setPlaylistMedia(item); }}><ListPlus />Adicionar à playlist</button>
+                <div className="library-menu" onBlur={e => {
+                  if (!e.currentTarget.contains(e.relatedTarget)) setMenu(null);
+                }} onKeyDown={e => {
+                  if (e.key === "Escape") {
+                    setMenu(null);
+                    e.currentTarget.querySelector("button")?.focus();
+                  }
+                }}>
+                  <button type="button" className="btn secondary" aria-label={`Mais opções de ${item.name}`} aria-expanded={menu === item.id}
+                    onClick={() => setMenu(menu === item.id ? null : item.id)}><MoreHorizontal /></button>
+                  {menu === item.id && <div className="library-options" onMouseDown={e => e.preventDefault()}>
+                    <button type="button" onClick={() => { setMenu(null); setEditing(item); }}><Pencil />Editar</button>
+                    <button type="button" onClick={() => { setMenu(null); void archive(item); }}><Trash2 />Remover</button>
+                  </div>}
+                </div>
               </div>
             </article>
           ))}
         </div>
+      ) : items.length ? (
+        <EmptyState icon={<Search />} title="Nenhum conteúdo encontrado" text="Tente outro nome ou remova os filtros." action="Limpar filtros" onAction={() => { setFilter("all"); setSearch(""); }} />
       ) : (
         <EmptyState icon={<AppWindow />} title="Sua biblioteca está vazia" text="Adicione um vídeo do YouTube, arquivo do Drive, página, painel ou comunicado." action="Adicionar primeiro conteúdo" onAction={() => setModal(true)} />
       )}
