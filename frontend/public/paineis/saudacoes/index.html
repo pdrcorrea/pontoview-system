@@ -1,8 +1,26 @@
 <!doctype html><html lang="pt-BR"><head><link rel="icon" type="image/svg+xml" sizes="any" href="/assets/pv-telas-soft3d.svg?v=20261202" /><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Saudações • PontoView</title><link rel="stylesheet" href="../shared/panel-v2.css"><style>
-:root{--accent:#c48119;--accent2:#82b0d0;--theme-ink:#263e50;--theme-muted:#4d6170;--theme-accent:#c48119;--theme-accent-2:#82b0d0;--theme-soft:#a4cadd}.stage{grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);align-items:center;gap:4vw}.copy{padding-bottom:4vh}.time{font-size:clamp(82px,9vw,160px);font-weight:900;max-width:7ch;color:var(--ink)}.msg{margin:30px 0 0;max-width:31ch;font-size:clamp(19px,1.65vw,30px);font-weight:700;color:var(--muted);line-height:1.42}.art{display:grid;place-items:center}.icon-orbit{width:min(38vw,560px);aspect-ratio:1}.hero-icon{font-size:min(15vw,210px);color:var(--accent)}.ray{position:absolute;inset:7%;border-radius:50%;border:2px dashed color-mix(in srgb,var(--accent) 26%,transparent);transform:rotate(18deg)}.mini{position:absolute;font-size:clamp(28px,3vw,52px);color:color-mix(in srgb,var(--accent2) 68%,white);opacity:.7}.m1{top:15%;left:3%}.m2{right:4%;bottom:22%}.m3{right:17%;top:7%;font-size:28px}@media(orientation:portrait){.stage{grid-template-columns:1fr;grid-template-rows:52% 48%;padding-bottom:70px}.copy{align-self:end}.time{font-size:clamp(72px,16vw,118px)}.msg{font-size:clamp(18px,4.3vw,27px)}.icon-orbit{width:min(70vw,450px)}}
-body.night{background:radial-gradient(circle at 79% 16%,rgba(119,144,202,.13),transparent 25%),radial-gradient(circle at 12% 85%,rgba(65,95,161,.16),transparent 34%),linear-gradient(135deg,#101a31 0%,#172641 56%,#203454 100%);color:var(--ink)}body.night .icon-orbit{background:rgba(207,221,255,.075);border-color:rgba(194,213,255,.15);box-shadow:0 16px 55px rgba(3,10,28,.14)}body.night .icon-orbit::before,body.night .icon-orbit::after{border-color:rgba(185,207,255,.15)}body.night .pv-orb.a{background:rgba(105,137,224,.09)}body.night .pv-orb.b{background:rgba(115,161,232,.08)}body.night .pv-wave{opacity:.55}body.night .mini{color:#9bb8e8}body.night .ray{border-color:rgba(160,188,245,.23)}body.dawn{background:radial-gradient(circle at 79% 16%,rgba(255,221,178,.75),transparent 26%),linear-gradient(135deg,#fbf0e8,#f2e0dd 55%,#dce7f1)}body.sunset{background:radial-gradient(circle at 79% 16%,rgba(255,213,162,.74),transparent 29%),linear-gradient(135deg,#f7e6da,#efd5cb 55%,#e7dce5)}
-body:not(.night) .icon-orbit{background:rgba(245,237,222,.87);border-color:rgba(171,112,53,.26)}body:not(.night) .icon-orbit::before,body:not(.night) .icon-orbit::after{border-color:rgba(171,112,53,.23)}.hero-icon{font-variation-settings:'FILL' 0,'wght' 650,'GRAD' 0,'opsz' 48}.mini{opacity:.9;color:var(--accent2)}.msg{font-weight:800}body.night .icon-orbit{border-color:rgba(194,213,255,.30)}body.night .icon-orbit::before,body.night .icon-orbit::after{border-color:rgba(185,207,255,.25)}
-</style></head><body><div class="app"><main class="stage"><section class="copy"><h1 class="time" id="title">Bom dia.</h1><p class="msg" id="msg"></p></section><section class="art"><div class="icon-orbit"><div class="ray"></div><span class="material-symbols-rounded mini m1">cloud</span><span class="material-symbols-rounded mini m2">air</span><span class="material-symbols-rounded mini m3">flare</span><span class="material-symbols-rounded hero-icon" id="heroIcon">wb_sunny</span></div></section></main><div class="pv-orb a"></div><div class="pv-orb b"></div><div class="pv-wave"></div></div>
+body{--sky:#c4e8ff;--land:#fff3ce;--sun:#ffbd43;--hill:#62a69a;background:linear-gradient(var(--sky),var(--land))}
+body.sunset{--sky:#ffd6b3;--land:#fff0cf;--sun:#ef8053;--hill:#a36566}
+body.dawn{--sky:#ddd5f5;--land:#ffefcc;--sun:#ffaf74;--hill:#87759a}
+body.night{--sky:#0b1936;--land:#304973;--sun:#fff4ce;--hill:#142c4b}
+.stage{display:flex;align-items:center;padding:0 7vw 10vh}
+.copy{width:59vw}
+.time{font-family:Georgia,serif;font-size:min(9.8vw,17vh);font-weight:400;line-height:1.1;letter-spacing:-.045em}
+.msg{font-size:min(3vw,5.1vh);line-height:1.4;margin:.8em 0 0;color:var(--muted);text-wrap:balance}
+.art{position:absolute;right:8vw;top:23vh;width:min(21vw,41vh);aspect-ratio:1;border-radius:50%;background:var(--sun);box-shadow:0 0 7vw #fff4ca99}
+.night .art{background:transparent;box-shadow:inset -4vw -2vw var(--sun);transform:rotate(18deg)}
+.hills{position:absolute;bottom:0;width:100%;height:25vh;color:var(--hill);pointer-events:none}
+@media(orientation:portrait){
+.stage{padding:0 7vw 4vh;flex-direction:column-reverse;justify-content:center;gap:5vh}
+.copy{text-align:center;width:100%}.time{font-size:15vw}.msg{font-size:min(5.6vw,4.4vh)}
+.art{position:relative;top:auto;right:auto;width:min(37vw,22vh)}
+.hills{height:15vh}
+}
+</style></head><body><div class="app"><main class="stage"><section class="copy"><h1 class="time" id="title">Bom dia.</h1><p class="msg" id="msg"></p></section><div class="art" aria-hidden="true"></div></main>
+<svg class="hills" viewBox="0 0 1000 180" preserveAspectRatio="none" aria-hidden="true" fill="currentColor">
+<path opacity=".35" d="M0 145 Q240 200 600 96 T1000 26V180H0Z"/>
+<path opacity=".72" d="M0 85 Q210 48 520 136 T1000 70V180H0Z"/>
+<path d="M0 165 Q220 96 460 153 T1000 100V180H0Z"/></svg></div>
 <script src="../shared/panel-v2.js"></script><script>
 const greetings={
  dawn:{title:'Bom dia.',icon:'wb_twilight',accent:'#b9754f',accent2:'#d2a9c6',ink:'#4b4258',muted:'#5b4a60',msg:'Que o seu dia comece com leveza, boas ideias e um pouco de tempo para você.'},
@@ -23,7 +41,7 @@ function refreshGreeting(){
  const selected={title:d.title,msg:d.msg};
  document.getElementById('title').textContent=selected.title;
  document.getElementById('msg').textContent=selected.msg;
- document.getElementById('heroIcon').textContent=d.icon;
+
 }
 refreshGreeting();
 setInterval(refreshGreeting,60*1000);

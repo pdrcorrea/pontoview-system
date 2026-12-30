@@ -1,13 +1,37 @@
 <!doctype html><html lang="pt-BR"><head><link rel="icon" type="image/svg+xml" sizes="any" href="/assets/pv-telas-soft3d.svg?v=20261202" /><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dicas de Saúde • PontoView</title><link rel="stylesheet" href="../shared/panel-v2.css"><style>
-:root{--theme-ink:#18322b;--theme-muted:#405f52;--theme-accent:#16805f;--theme-accent-2:#4ba58a;--theme-soft:#79bda6;--bg1:#fbfdfc;--bg2:#f1f7f4;--bg3:#e4f0e9;--accent:#16805f}.stage{grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:4vw;align-items:center}
-.visual{display:grid;place-items:center}.icon-orbit{width:min(34vw,500px);aspect-ratio:1}.hero-icon{font-size:min(13vw,190px);color:var(--accent)}
-.copy{padding-right:2vw}.copy h1{margin-top:24px;font-size:clamp(54px,6.5vw,110px);max-width:11ch}
-.detail{margin:24px 0 0;max-width:42ch;font-size:clamp(18px,1.45vw,26px);font-weight:700;color:var(--muted);line-height:1.48}
-.pill{display:inline-flex;align-items:center;gap:8px;margin-top:30px;padding:10px 14px;border-radius:999px;background:rgba(255,255,255,.68);border:1px solid rgba(255,255,255,.9);color:#4e806a;font-weight:900;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
-@media(orientation:portrait){.stage{grid-template-columns:1fr;grid-template-rows:40% 60%;gap:0;padding-bottom:72px}.icon-orbit{width:min(62vw,390px)}.copy h1{font-size:clamp(48px,10.5vw,82px)}.detail{font-size:clamp(17px,3.9vw,25px)}}
-.icon-orbit{background:rgba(223,242,234,.90);border-color:rgba(22,128,95,.25);box-shadow:0 18px 46px rgba(23,85,65,.10)}.icon-orbit::before,.icon-orbit::after{border-color:rgba(22,128,95,.23)}.hero-icon{font-variation-settings:'FILL' 0,'wght' 650,'GRAD' 0,'opsz' 48}.detail{color:#405f52;font-weight:800}.pill{color:#11684c;background:rgba(215,239,227,.9);border-color:rgba(22,128,95,.24)}
-</style></head><body><div class="app"><main class="stage"><section class="visual"><div class="icon-orbit"><span class="material-symbols-rounded hero-icon" id="icon"></span></div></section><section class="copy"><h1 id="title"></h1><p class="detail" id="detail"></p><div class="pill"><span class="material-symbols-rounded" style="font-size:18px" id="pillIcon"></span><span id="category"></span></div></section></main><div class="pv-orb a"></div><div class="pv-orb b"></div><div class="pv-wave"></div></div>
+body{background:var(--paper);color:var(--text)}
+.stage{grid-template-columns:30% 1fr;align-items:center;padding:6vw;gap:6vw}
+.copy{display:flex;flex-direction:column;min-width:0}
+.pill{order:-1;display:flex;align-items:center;gap:.7em;color:var(--accent);font-size:min(1.85vw,3.2vh);font-weight:800;margin-bottom:1.3em}
+#category{border-left:1px solid;padding-left:.7em}
+h1{font-size:min(4.85vw,8.5vh);line-height:1.09;letter-spacing:-.035em;font-weight:800;text-wrap:balance}
+.detail{margin:1em 0 0;font-size:min(2.6vw,4.5vh);line-height:1.35;color:var(--muted);font-weight:600;text-wrap:pretty}
+.visual{display:grid;place-items:center}
+.visual svg{width:min(24vw,43vh);padding:19%;color:var(--accent);background:var(--soft);border-radius:50%}
+:root{--paper:#f2fbfc;--text:#103952;--accent:#007573;--soft:#cfefec;--muted:#325469}
+.stage{grid-template-columns:1fr 30%}
+.visual{grid-column:2;grid-row:1}
+.visual{justify-self:center;width:min(24vw,43vh);aspect-ratio:1;background:var(--soft);border-radius:50%;box-shadow:0 0 0 1.2vw #e1f6f5}
+.visual svg{width:58%;padding:0;border-radius:0;background:none}
+
+@media(orientation:portrait){
+.stage{grid-template-columns:1fr;grid-template-rows:auto auto;align-content:center;gap:5vh;padding:5vh 7vw;text-align:center;}
+.visual{grid-area:1/1}
+.visual{width:min(38vw,24vh)}
+.pill{justify-content:center;font-size:min(3.6vw,2.8vh);margin-bottom:1em}
+h1{font-size:min(8.2vw,6.1vh)}
+.detail{font-size:min(5vw,3.8vh)}
+}
+</style></head><body><div class="app"><main class="stage"><section class="visual"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path id="icon"/></svg></section><section class="copy"><h1 id="title"></h1><p class="detail" id="detail"></p><div class="pill"><span>Dicas de saúde</span><span id="category"></span></div></section></main></div>
 <script src="../shared/panel-v2.js"></script><script>
 const items=[{"icon":"water_drop","category":"Hidratação","title":"Água por perto facilita o hábito.","detail":"Deixe uma garrafa visível e beba pequenos goles ao longo do dia."},{"icon":"visibility","category":"Descanso visual","title":"Seus olhos também precisam de pausa.","detail":"A cada período diante de telas, olhe para um ponto distante por alguns segundos."},{"icon":"directions_walk","category":"Movimento","title":"Seu corpo gosta de pequenas pausas.","detail":"Se estiver sentado há muito tempo, levante, caminhe um pouco e mude de posição."},{"icon":"bedtime","category":"Sono","title":"Uma rotina previsível ajuda a desacelerar.","detail":"Tente manter horários semelhantes para dormir e acordar, inclusive nos dias mais tranquilos."},{"icon":"self_improvement","category":"Respiração","title":"Alguns segundos de calma já mudam o ritmo.","detail":"Inspire devagar, solte o ar com tranquilidade e perceba como o corpo responde."},{"icon":"restaurant","category":"Alimentação","title":"Comer com atenção também é cuidado.","detail":"Faça as refeições sem tanta pressa e observe sinais de fome e saciedade."}];
-rotateItems(items,(x)=>{icon.textContent=x.icon;pillIcon.textContent=x.icon;category.textContent=x.category;title.textContent=x.title;detail.textContent=x.detail},10500);
+const symbols={
+  "water_drop": "M12 2C9 7 5 10 5 14a7 7 0 0 0 14 0C19 10 15 7 12 2ZM8.5 14q0 3 3 3.5",
+  "visibility": "M1 12Q12 -4 23 12Q12 28 1 12ZM8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0",
+  "directions_walk": "M12 4a1.6 1.6 0 1 0 3.2 0 1.6 1.6 0 1 0-3.2 0M5 13l2-4 5-2 4 5h4M12 7l-2 7 5 3 2 5M10 14l-2 5-4 3",
+  "bedtime": "M20 16A10 10 0 0 1 8 3a9.5 9.5 0 1 0 12 13ZM17 3v6m-3-3h6",
+  "self_improvement": "M10 5a2 2 0 1 0 4 0 2 2 0 1 0-4 0M3 15q4 0 6-5h6q2 5 6 5M9 11v4l-5 3q-2 3 3 3l9-3M15 11v4l5 3q2 3-3 3h-5",
+  "restaurant": "M3 3v6q4 5 8 0V3M7 3v18M20 21V3q-5 2-5 11h5"
+};
+rotateItems(items,(x)=>{document.getElementById('icon').setAttribute('d',symbols[x.icon]);for(const key of ['category','title','detail'])document.getElementById(key).textContent=x[key]},10500);
 </script></body></html>
