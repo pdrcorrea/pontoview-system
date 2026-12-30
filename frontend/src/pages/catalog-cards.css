@@ -1,0 +1,89 @@
+.panel-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(255px, (100% - 48px) / 4)), 1fr));
+  gap: 16px;
+  min-width: 0;
+}
+.panel-tiles .panel-tile {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--pv-line, #c5dcff);
+  border-radius: 17px;
+}
+.panel-tile .tile-cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2;
+  object-fit: cover;
+  border-bottom: 1px solid #102e5110;
+}
+.panel-tile .tile-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 16px 16px 12px;
+  gap: 7px;
+  overflow-wrap: anywhere;
+}
+.panel-tile .tile-body h2 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.25;
+}
+.panel-tile .tile-body p {
+  margin: 0 0 5px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #536b89;
+}
+.panel-tile .tile-body small {
+  margin-top: auto;
+  color: #526b89;
+  font-size: 12px;
+}
+.panel-tile .tile-actions {
+  display: flex;
+  gap: 7px;
+  padding: 0 12px 14px;
+  flex-wrap: wrap;
+}
+.panel-tiles .panel-tile .tile-actions .btn {
+  flex: 1 0 auto;
+  width: auto;
+  min-width: 0;
+  padding: 8px;
+  gap: 5px;
+  font-size: 13px;
+  min-height: 44px;
+  white-space: nowrap;
+}
+.panel-tile .tile-actions .btn svg { width: 16px; height: 16px; }
+
+/* Keep the shell's pointer glow and orbit on enabled actions only. */
+.shell .panel-tiles .tile-actions .btn:disabled::before,
+.shell .panel-tiles .tile-actions .btn:disabled::after {
+  content: none;
+}
+.panel-tiles .ambient-art:focus-visible {
+  outline: 3px solid #36c7ec;
+  outline-offset: -4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .panel-catalog-tabs button {
+    transition: background-color .2s ease, color .2s ease;
+  }
+  .panel-tiles .ambient-play {
+    transition: transform .2s ease, background-color .2s ease;
+  }
+  .panel-tiles .ambient-art:is(:hover, :focus-visible) .ambient-play {
+    transform: scale(1.08);
+    background-color: #08438d;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel-tiles .ambient-art:hover img { transform: none; }
+}

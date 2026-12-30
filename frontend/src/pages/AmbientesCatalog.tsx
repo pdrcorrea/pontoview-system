@@ -105,13 +105,13 @@ export function AmbientesCatalog({ search }: { search: string }) {
       {["Todos",...AMBIENT_CATEGORIES].map(cat=><button type="button" key={cat} className={category===cat?"btn primary":"btn secondary"} aria-pressed={category===cat} onClick={()=>setCategory(cat)}>{cat} <small>{cat==="Todos"?items.length:items.filter(x=>x.category===cat).length}</small></button>)}
     </div>
     <FormMessage error={error} success={message}/>
-    {catalogLoading?<p>Carregando ambientes…</p>:<><p className="ambient-count">{shown.length} {shown.length===1?"ambiente":"ambientes"}</p><div className="ambient-grid">
-      {shown.map(item=><article className="ambient-card" key={item.slug}>
-        <button type="button" className="ambient-art" onClick={()=>{setImmersive(false);setPreview(item);}} aria-label={"Pré-visualizar "+item.title}>
+    {catalogLoading?<p>Carregando ambientes…</p>:<><p className="ambient-count">{shown.length} {shown.length===1?"ambiente":"ambientes"}</p><div className="panel-tiles">
+      {shown.map(item=><article className="panel-tile" key={item.slug}>
+        <button type="button" className="ambient-art tile-cover" onClick={()=>{setImmersive(false);setPreview(item);}} aria-label={"Pré-visualizar "+item.title}>
           <img src={item.thumbnail} alt="" loading="lazy" decoding="async"/><span className="ambient-play"><Play size={19}/></span>
         </button>
-        <div className="ambient-copy"><small>{item.category}</small><h3>{item.title}</h3><p>{item.description}</p></div>
-        <div className="ambient-actions">
+        <div className="tile-body"><h2>{item.title}</h2><p>{item.description}</p><small>{item.category} · {item.duration}s</small></div>
+        <div className="tile-actions">
           <AsyncButton type="button" className="btn secondary" busy={busy===item.slug} disabled={!!busy||libraryLoading||!!ids[item.slug]||!organization} onClick={()=>void add(item)}>{ids[item.slug]?<Check size={16}/>:<Plus size={16}/>} {ids[item.slug]?"Na biblioteca":"Adicionar"}</AsyncButton>
           <button type="button" className="btn primary" disabled={!!busy||libraryLoading||!organization} onClick={()=>void add(item,true)}><ListPlus size={17}/> Playlist</button>
         </div>

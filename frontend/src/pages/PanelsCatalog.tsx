@@ -1,3 +1,4 @@
+import "./catalog-cards.css";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   CalendarHeart,
@@ -222,23 +223,24 @@ export function PanelsCatalogPage() {
       <FormMessage error={error} success={message} />
 
       {tab === "ambientes" ? <AmbientesCatalog search={search} /> : tab === "automatic" ? (
-        <div className="pv-catalog-grid">
+        <div className="panel-tiles">
           {automatic.map((panel) => {
             const marker = `panel:${panel.key}`;
             const isAdded = added.has(marker);
             return (
-              <article className="pv-catalog-card" key={panel.key}>
-                <div className="pv-catalog-art" aria-hidden="true">{panel.emoji}</div>
-                <div className="pv-catalog-copy">
-                  <span className="pv-catalog-kicker">{panel.category}</span>
+              <article className="panel-tile" key={panel.key}>
+                <img className="tile-cover" src={`/catalog-covers/${panel.slug}.webp`} alt="" loading="lazy" />
+                <div className="tile-body">
                   <h2>{panel.title}</h2>
                   <p>{panel.description}</p>
-                  <small>{panel.duration}s · automático</small>
+                  <small>{panel.category} · {panel.duration}s</small>
                 </div>
-                <AsyncButton busy={busyKey === marker} disabled={Boolean(busyKey && busyKey !== marker) || isAdded} className={isAdded ? "btn secondary" : "btn primary"} onClick={() => void addPanel(panel)}>
-                  {isAdded ? <Check /> : <Sparkles />}{isAdded ? "Na biblioteca" : "Adicionar"}
-                </AsyncButton>
-                <button type="button" className="btn secondary" disabled={Boolean(busyKey)} onClick={async () => { const id = libraryIds[marker] || await addPanel(panel); if (id) setPlaylistMedia({ id, name: panel.title, type: "webpage", duration_seconds: panel.duration }); }}><ListPlus size={17} /> Playlist</button>
+                <div className="tile-actions">
+                  <AsyncButton busy={busyKey === marker} disabled={Boolean(busyKey && busyKey !== marker) || isAdded} className={isAdded ? "btn secondary" : "btn primary"} onClick={() => void addPanel(panel)}>
+                    {isAdded ? <Check /> : <Sparkles />}{isAdded ? "Na biblioteca" : "Adicionar"}
+                  </AsyncButton>
+                  <button type="button" className="btn secondary" disabled={Boolean(busyKey)} onClick={async () => { const id = libraryIds[marker] || await addPanel(panel); if (id) setPlaylistMedia({ id, name: panel.title, type: "webpage", duration_seconds: panel.duration }); }}><ListPlus size={17} /> Playlist</button>
+                </div>
               </article>
             );
           })}
@@ -249,24 +251,26 @@ export function PanelsCatalogPage() {
             <span><CalendarHeart /></span>
             <div><b>{SEASONAL_GROUP_LABELS[tab]}</b><p>Todo o calendário fica aqui. Na página Conteúdo aparecem somente os sazonais disponíveis no período atual.</p></div>
           </div>
-          <div className="pv-catalog-grid seasonal-catalog-grid">
+          <div className="panel-tiles seasonal-catalog-grid">
             {seasonal.map((campaign) => {
               const marker = `seasonal:${campaign.key}`;
               const isAdded = added.has(marker);
               const active = isSeasonalCampaignActive(campaign, new Date());
               return (
-                <article className={`pv-catalog-card seasonal ${active ? "available" : "scheduled"}`} key={campaign.key}>
-                  <div className="pv-catalog-art" aria-hidden="true">{campaign.emoji}</div>
-                  <div className="pv-catalog-copy">
+                <article className={`panel-tile seasonal ${active ? "available" : "scheduled"}`} key={campaign.key}>
+                  <img className="tile-cover" src={`/catalog-covers/${campaign.route.split("/")[2]}.webp`} alt="" loading="lazy" />
+                  <div className="tile-body">
                     <span className={active ? "pv-seasonal-status available" : "pv-seasonal-status scheduled"}>{active ? "Disponível agora" : "Programado"}</span>
                     <h2>{campaign.name}</h2>
                     <p>{campaign.description}</p>
                     <small>{campaign.category} · {campaign.periodLabel} · {campaign.durationSeconds}s</small>
                   </div>
-                  <AsyncButton busy={busyKey === marker} disabled={Boolean(busyKey && busyKey !== marker) || isAdded} className={isAdded ? "btn secondary" : active ? "btn primary" : "btn secondary"} onClick={() => void addSeasonal(campaign)}>
-                    {isAdded ? <Check /> : <Sparkles />}{isAdded ? "Na biblioteca" : "Adicionar"}
-                  </AsyncButton>
-                  <button type="button" className="btn secondary" disabled={Boolean(busyKey)} onClick={async () => { const id = libraryIds[marker] || await addSeasonal(campaign); if (id) setPlaylistMedia({ id, name: campaign.name, type: "app", duration_seconds: campaign.durationSeconds }); }}><ListPlus size={17} /> Playlist</button>
+                  <div className="tile-actions">
+                    <AsyncButton busy={busyKey === marker} disabled={Boolean(busyKey && busyKey !== marker) || isAdded} className={isAdded ? "btn secondary" : active ? "btn primary" : "btn secondary"} onClick={() => void addSeasonal(campaign)}>
+                      {isAdded ? <Check /> : <Sparkles />}{isAdded ? "Na biblioteca" : "Adicionar"}
+                    </AsyncButton>
+                    <button type="button" className="btn secondary" disabled={Boolean(busyKey)} onClick={async () => { const id = libraryIds[marker] || await addSeasonal(campaign); if (id) setPlaylistMedia({ id, name: campaign.name, type: "app", duration_seconds: campaign.durationSeconds }); }}><ListPlus size={17} /> Playlist</button>
+                  </div>
                 </article>
               );
             })}
